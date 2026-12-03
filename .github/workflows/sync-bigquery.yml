@@ -1,0 +1,59 @@
+name: Sync Sales Heatmap from BigQuery
+
+on:
+  schedule:
+    # Runs daily at 07:00 IST (01:30 UTC)
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check GCP_SA_KEY secret
+        id: check_secret
+        env:
+          HAS_KEY: ${{ secrets.GCP_SA_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "GCP_SA_KEY secret is not configured yet. Add a GCP Service Account JSON key (BigQuery Data Viewer + Job User on salesdata-498810) in Settings -> Secrets -> Actions."
+            exit 1
+          fi
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install BigQuery Python client
+        run: pip install --quiet google-cloud-bigquery
+
+      - name: Sync BigQuery vw_sales_complete and rebuild index.html
+        env:
+          BQ_PROJECT_ID: salesdata-498810
+          BQ_VIEW: salesdata-498810.sales_db.vw_sales_complete
+          BQ_LABEL: datacloud:github-actions
+        run: python sync_from_bq.py
+
+      - name: Commit and push updated heatmap
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet index.html; then
+            echo "No changes in index.html"
+          else
+            git add index.html
+            git commit -m "chore: sync heatmap data from BigQuery ($(date -u +'%Y-%m-%d'))"
+            git push
+          fi

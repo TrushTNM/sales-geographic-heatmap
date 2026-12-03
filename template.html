@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sales Geographic Heatmap — BigQuery Order-Level Intelligence</title>
+<style>
+/* === Inline Leaflet CSS === */
+__LEAFLET_CSS__
+
+/* === Light Cartographic Design System === */
+:root {
+  --bg-canvas: #e5e7eb;
+  --bg-panel: rgba(255, 255, 255, 0.94);
+  --bg-panel-solid: #ffffff;
+  --bg-elevated: #f1f5f9;
+  --bg-hover: #e2e8f0;
+  --border-subtle: rgba(15, 23, 42, 0.11);
+  --border-strong: rgba(15, 23, 42, 0.22);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent-amber: #d97706;
+  --accent-amber-soft: rgba(217, 119, 6, 0.12);
+  --accent-teal: #0d9488;
+  --accent-teal-soft: rgba(13, 148, 136, 0.12);
+  --accent-coral: #ea580c;
+  --accent-red: #dc2626;
+  --accent-green: #16a34a;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-panel: 0 10px 28px rgba(15, 23, 42, 0.14);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  font-family: var(--font-sans);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* === Full-Bleed Map === */
+#map { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; background: var(--bg-canvas); }
+.leaflet-container { background: var(--bg-canvas); font-family: var(--font-sans); }
+.leaflet-control-attribution {
+  background: var(--bg-panel) !important;
+  color: var(--text-muted) !important;
+  font-size: 10px !important;
+  border-top-left-radius: 6px;
+}
+.leaflet-control-attribution a { color: var(--text-secondary) !important; }
+.leaflet-bottom.leaflet-right .leaflet-control-zoom {
+  margin-bottom: 106px !important;
+  margin-right: 376px !important;
+  transition: margin-right 0.22s ease;
+}
+body.right-collapsed .leaflet-bottom.leaflet-right .leaflet-control-zoom {
+  margin-right: 12px !important;
+}
+.leaflet-control-zoom {
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-sm) !important;
+  overflow: hidden;
+  box-shadow: var(--shadow-panel) !important;
+}
+.leaflet-control-zoom a {
+  background: var(--bg-panel-solid) !important;
+  color: var(--text-primary) !important;
+  border-bottom-color: var(--border-subtle) !important;
+  width: 30px !important; height: 30px !important; line-height: 30px !important;
+}
+.leaflet-control-zoom a:hover { background: var(--bg-hover) !important; }
+
+/* Custom Leaflet Tooltip */
+.pin-tooltip {
+  background: var(--bg-panel-solid) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: var(--radius-md) !important;
+  padding: 8px 10px !important;
+  box-shadow: var(--shadow-panel) !important;
+  font-size: 12px;
+  min-width: 195px;
+}
+.pin-tooltip::before { display: none !important; }
+.tt-pin { font-weight: 700; font-size: 13px; color: var(--accent-amber); display: flex; justify-content: space-between; gap: 8px; }
+.tt-place { color: var(--text-secondary); font-size: 11px; margin: 2px 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 225px; }
+.tt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; border-top: 1px solid var(--border-subtle); padding-top: 6px; }
+.tt-k { color: var(--text-muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+.tt-v { font-weight: 600; font-size: 12px; color: var(--text-primary); }
+.tt-hint { margin-top: 6px; font-size: 10px; color: var(--accent-teal); text-align: right; }
+
+/* === Top Bar === */
+.topbar {
+  position: fixed; top: 12px; left: 12px; right: 12px; z-index: 500;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  pointer-events: none;
+}
+.topbar-group {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg-panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 6px 10px;
+  box-shadow: var(--shadow-panel);
+  pointer-events: auto;
+}
+.brand-block { display: flex; align-items: center; gap: 9px; padding-right: 8px; border-right: 1px solid var(--border-subtle); }
+.brand-mark {
+  width: 28px; height: 28px; border-radius: 7px;
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+  display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; flex-shrink: 0;
+}
+.brand-title { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; white-space: nowrap; }
+.brand-sub { font-size: 10px; color: var(--text-secondary); white-space: nowrap; }
+
+.kpi-strip { display: flex; align-items: center; gap: 14px; padding: 0 6px; }
+.kpi-item { display: flex; flex-direction: column; min-width: 78px; }
+.kpi-label { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 600; }
+.kpi-val { font-size: 15px; font-weight: 700; color: var(--text-primary); line-height: 1.2; }
+.kpi-val.accent { color: var(--accent-amber); }
+.kpi-sub { font-size: 10px; color: var(--text-secondary); }
+
+.city-jumps { display: flex; align-items: center; gap: 3px; flex-wrap: nowrap; flex-shrink: 0; }
+.city-btn {
+  background: transparent; color: var(--text-secondary);
+  border: 1px solid transparent; border-radius: 6px;
+  padding: 4px 7px; font-size: 11px; font-weight: 600;
+  cursor: pointer; white-space: nowrap; transition: all 0.14s ease;
+}
+.city-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+.city-btn.active { background: var(--accent-amber-soft); color: var(--accent-amber); border-color: rgba(217, 119, 6, 0.35); }
+
+.icon-btn {
+  background: var(--bg-elevated); color: var(--text-primary);
+  border: 1px solid var(--border-subtle); border-radius: 7px;
+  padding: 5px 9px; font-size: 11px; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  transition: all 0.14s ease; white-space: nowrap;
+}
+.icon-btn:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+.quality-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-green); display: inline-block; }
+
+/* === Side Panels === */
+.panel {
+  position: fixed; top: 72px; bottom: 106px; z-index: 450;
+  background: var(--bg-panel);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-panel);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+.panel-left { left: 12px; width: 304px; }
+.panel-right { right: 12px; width: 356px; }
+.panel.collapsed-left { transform: translateX(-324px); opacity: 0; pointer-events: none; }
+.panel.collapsed-right { transform: translateX(376px); opacity: 0; pointer-events: none; }
+
+.panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 13px; border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+.panel-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+.panel-body { flex: 1; overflow-y: auto; padding: 12px 13px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.panel-body::-webkit-scrollbar { width: 5px; }
+.panel-body::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+
+.sec { margin-bottom: 14px; padding-bottom: 13px; border-bottom: 1px solid var(--border-subtle); }
+.sec:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+.sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+.sec-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+.link-btn { background: none; border: none; color: var(--accent-teal); font-size: 11px; font-weight: 600; cursor: pointer; padding: 0; }
+.link-btn:hover { text-decoration: underline; }
+
+/* Search box */
+.search-wrap { position: relative; }
+.search-input {
+  width: 100%; background: var(--bg-elevated); color: var(--text-primary);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+  padding: 7px 28px 7px 10px; font-size: 12px; outline: none;
+  transition: border-color 0.14s;
+}
+.search-input:focus { border-color: var(--accent-amber); }
+.search-input::placeholder { color: var(--text-muted); }
+.search-clear { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 13px; display: none; }
+.search-results {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 600;
+  background: var(--bg-panel-solid); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm); max-height: 230px; overflow-y: auto;
+  box-shadow: var(--shadow-panel); display: none;
+}
+.search-results.open { display: block; }
+.sr-item { padding: 7px 10px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--border-subtle); }
+.sr-item:last-child { border-bottom: none; }
+.sr-item:hover { background: var(--bg-hover); }
+.sr-pin { font-weight: 700; color: var(--accent-amber); font-size: 12px; }
+.sr-sub { color: var(--text-secondary); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+.sr-cnt { font-size: 11px; font-weight: 600; color: var(--text-primary); white-space: nowrap; }
+
+/* Segmented Controls & Filter Pills */
+.seg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--bg-elevated); padding: 3px; border-radius: var(--radius-sm); }
+.seg-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.seg-btn {
+  background: transparent; color: var(--text-secondary); border: none;
+  border-radius: 5px; padding: 5px 4px; font-size: 11px; font-weight: 600;
+  cursor: pointer; transition: all 0.14s; text-align: center;
+}
+.seg-btn:hover { color: var(--text-primary); }
+.seg-btn.active { background: var(--bg-panel-solid); color: var(--accent-amber); box-shadow: 0 1px 3px rgba(15,23,42,0.14); }
+
+.select-box {
+  width: 100%; background: var(--bg-elevated); color: var(--text-primary);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+  padding: 6px 8px; font-size: 12px; outline: none; cursor: pointer;
+}
+.select-box:focus { border-color: var(--accent-amber); }
+
+.pill-wrap { display: flex; flex-wrap: wrap; gap: 5px; }
+.pill {
+  background: var(--bg-elevated); color: var(--text-secondary);
+  border: 1px solid var(--border-subtle); border-radius: 99px;
+  padding: 4px 9px; font-size: 11px; font-weight: 500;
+  cursor: pointer; transition: all 0.13s ease; display: inline-flex; align-items: center; gap: 4px;
+}
+.pill:hover { border-color: var(--border-strong); color: var(--text-primary); }
+.pill.active { background: var(--accent-amber-soft); color: var(--accent-amber); border-color: rgba(217, 119, 6, 0.45); font-weight: 600; }
+.pill.active-teal { background: var(--accent-teal-soft); color: var(--accent-teal); border-color: rgba(13, 148, 136, 0.45); font-weight: 600; }
+.pill .cnt { font-size: 10px; opacity: 0.78; }
+
+/* Sliders */
+.slider-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.slider-row:last-child { margin-bottom: 0; }
+.slider-row label { font-size: 11px; color: var(--text-secondary); min-width: 62px; }
+.slider-row input[type="range"] { flex: 1; accent-color: var(--accent-amber); height: 4px; cursor: pointer; }
+.slider-val { font-size: 11px; color: var(--text-primary); min-width: 34px; text-align: right; }
+
+/* === Bottom FY + Monthly Timeline Dock === */
+.timeline-dock {
+  position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 460;
+  background: var(--bg-panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 6px 10px;
+  box-shadow: var(--shadow-panel);
+  display: flex; flex-direction: column; gap: 5px;
+  max-width: calc(100vw - 24px);
+}
+.fy-row {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding-bottom: 4px; border-bottom: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+.fy-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-right: 2px; }
+.fy-btn {
+  background: var(--bg-elevated); color: var(--text-secondary);
+  border: 1px solid var(--border-subtle); border-radius: 99px;
+  padding: 3px 10px; font-size: 11px; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  transition: all 0.14s ease; white-space: nowrap;
+}
+.fy-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+.fy-btn.active { background: var(--accent-amber-soft); color: var(--accent-amber); border-color: rgba(217, 119, 6, 0.48); }
+.fy-sub { font-size: 10px; font-weight: 500; opacity: 0.8; }
+
+.months-row {
+  display: flex; align-items: center; gap: 5px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.months-row::-webkit-scrollbar { display: none; }
+.play-btn {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-amber); color: #ffffff;
+  border: none; font-size: 11px; font-weight: 800; cursor: pointer;
+  display: grid; place-items: center; flex-shrink: 0; transition: transform 0.12s;
+}
+.play-btn:hover { transform: scale(1.06); }
+.month-chip {
+  background: transparent; color: var(--text-secondary);
+  border: 1px solid transparent; border-radius: 7px;
+  padding: 3px 7px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  min-width: 50px; flex-shrink: 0; transition: all 0.14s;
+}
+.month-chip:hover { background: var(--bg-hover); color: var(--text-primary); }
+.month-chip.active { background: var(--accent-amber-soft); color: var(--accent-amber); border-color: rgba(217, 119, 6, 0.42); font-weight: 700; }
+.month-name { font-size: 11px; white-space: nowrap; }
+.month-bar-track { width: 32px; height: 4px; background: var(--bg-elevated); border-radius: 2px; overflow: hidden; }
+.month-bar-fill { height: 100%; background: var(--accent-teal); border-radius: 2px; }
+.month-chip.active .month-bar-fill { background: var(--accent-amber); }
+.fy-sep { width: 1px; height: 22px; background: var(--border-strong); margin: 0 2px; flex-shrink: 0; }
+
+/* === Legend === */
+.legend-box {
+  position: fixed; bottom: 106px; left: 328px; z-index: 420;
+  background: var(--bg-panel); backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  padding: 7px 11px; box-shadow: var(--shadow-panel);
+  min-width: 204px; transition: left 0.22s ease;
+}
+body.left-collapsed .legend-box { left: 12px; }
+.legend-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 5px; display: flex; justify-content: space-between; }
+.legend-bar { height: 8px; border-radius: 4px; width: 100%; }
+.legend-ticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-top: 4px; }
+
+/* === Right Drawer: Leaderboard & Deep Dive === */
+.view-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--bg-elevated); padding: 6px 9px; border-radius: var(--radius-sm);
+  margin-bottom: 10px; font-size: 11px; color: var(--text-secondary);
+}
+.switch { position: relative; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.switch input { accent-color: var(--accent-teal); cursor: pointer; }
+
+.rank-list { display: flex; flex-direction: column; gap: 5px; }
+.rank-row {
+  position: relative; overflow: hidden;
+  background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm); padding: 7px 9px;
+  cursor: pointer; transition: border-color 0.13s;
+}
+.rank-row:hover { border-color: var(--accent-amber); }
+.rank-bg { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(217, 119, 6, 0.16), rgba(217, 119, 6, 0.03)); pointer-events: none; }
+.rank-top { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.rank-pin { font-weight: 700; font-size: 12.5px; color: var(--text-primary); }
+.rank-num { color: var(--text-muted); font-size: 10.5px; margin-right: 4px; }
+.rank-metric { font-weight: 700; font-size: 12.5px; color: var(--accent-amber); }
+.rank-sub { position: relative; display: flex; justify-content: space-between; gap: 6px; margin-top: 2px; font-size: 11px; color: var(--text-secondary); }
+.rank-loc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 175px; }
+
+.mix-bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--bg-elevated); margin: 6px 0; }
+.mix-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 10.5px; color: var(--text-secondary); }
+.mix-dot { width: 7px; height: 7px; border-radius: 2px; display: inline-block; margin-right: 4px; }
+
+.state-row { display: grid; grid-template-columns: 102px 1fr 56px; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 11px; }
+.state-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); }
+.state-track { height: 6px; background: var(--bg-elevated); border-radius: 3px; overflow: hidden; }
+.state-fill { height: 100%; background: var(--accent-teal); border-radius: 3px; }
+.state-val { text-align: right; font-weight: 600; color: var(--text-primary); }
+
+/* Pincode Inspector */
+.insp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.insp-pin { font-size: 20px; font-weight: 800; color: var(--accent-amber); line-height: 1.1; }
+.insp-place { font-size: 12.5px; font-weight: 600; color: var(--text-primary); margin-top: 2px; }
+.insp-sub { font-size: 11px; color: var(--text-secondary); }
+.insp-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 12px; }
+.insp-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px 10px; }
+.insp-card .k { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.insp-card .v { font-size: 15px; font-weight: 700; color: var(--text-primary); margin-top: 2px; }
+.insp-card .s { font-size: 10px; color: var(--text-secondary); margin-top: 1px; }
+
+.spark-svg { width: 100%; height: 86px; display: block; }
+.order-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.order-table th { text-align: left; color: var(--text-muted); font-size: 10px; text-transform: uppercase; padding: 5px 4px; border-bottom: 1px solid var(--border-subtle); font-weight: 600; }
+.order-table td { padding: 6px 4px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+.order-table tr:last-child td { border-bottom: none; }
+.badge-mini { display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 9.5px; font-weight: 600; background: var(--bg-hover); color: var(--text-secondary); }
+.badge-mini.b2c { background: rgba(13, 148, 136, 0.16); color: var(--accent-teal); }
+.badge-mini.b2b { background: rgba(217, 119, 6, 0.16); color: var(--accent-amber); }
+.badge-mini.cn { background: rgba(220, 38, 38, 0.15); color: var(--accent-red); }
+
+/* Modal */
+.modal-backdrop { position: fixed; inset: 0; z-index: 900; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(4px); display: none; place-items: center; padding: 16px; }
+.modal-backdrop.open { display: grid; }
+.modal-card { background: var(--bg-panel-solid); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); max-width: 580px; width: 100%; box-shadow: var(--shadow-panel); overflow: hidden; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border-subtle); }
+.modal-head h2 { font-size: 15px; font-weight: 700; }
+.modal-body { padding: 16px; max-height: 76vh; overflow-y: auto; line-height: 1.55; color: var(--text-secondary); font-size: 12.5px; }
+.modal-body strong { color: var(--text-primary); }
+.modal-body code { background: var(--bg-elevated); padding: 1px 5px; border-radius: 4px; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-primary); }
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.stat-box { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 9px; }
+.stat-box .l { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+.stat-box .v { font-size: 16px; font-weight: 700; color: var(--text-primary); margin-top: 2px; }
+.code-block { background: #0f172a; color: #e2e8f0; border-radius: var(--radius-sm); padding: 10px 12px; font-family: var(--font-mono); font-size: 11.5px; margin: 8px 0; overflow-x: auto; }
+
+/* Responsive */
+@media (max-width: 1340px) {
+  .topbar { flex-wrap: wrap; row-gap: 6px; }
+  .panel { top: 112px; }
+}
+@media (max-width: 860px) {
+  .kpi-strip { display: none; }
+  .panel-left { width: 280px; }
+  .panel-right { width: 310px; }
+  .legend-box { display: none; }
+}
+</style>
+</head>
+<body class="theme-light">
+
+<div id="map" role="region" aria-label="Interactive Geographic Sales Heatmap"></div>
+
+<!-- Top Telemetry Bar -->
+<header class="topbar">
+  <div class="topbar-group">
+    <button class="icon-btn" id="btnToggleLeft" aria-label="Toggle Filters Panel">☰ Filters</button>
+    <div class="brand-block">
+      <div class="brand-mark" aria-hidden="true">HM</div>
+      <div>
+        <div class="brand-title">Sales Geographic Heatmap</div>
+        <div class="brand-sub" id="brandSub">BigQuery · vw_sales_complete</div>
+      </div>
+    </div>
+    <div class="kpi-strip" aria-live="polite">
+      <div class="kpi-item">
+        <span class="kpi-label">Orders</span>
+        <span class="kpi-val accent num" id="kpiOrders">—</span>
+        <span class="kpi-sub num" id="kpiOrdersSub">—</span>
+      </div>
+      <div class="kpi-item">
+        <span class="kpi-label">Revenue</span>
+        <span class="kpi-val num" id="kpiRev">—</span>
+        <span class="kpi-sub num" id="kpiRevSub">—</span>
+      </div>
+      <div class="kpi-item">
+        <span class="kpi-label">Avg Order</span>
+        <span class="kpi-val num" id="kpiAov">—</span>
+        <span class="kpi-sub num" id="kpiGmSub">—</span>
+      </div>
+      <div class="kpi-item">
+        <span class="kpi-label">Pincodes</span>
+        <span class="kpi-val num" id="kpiPins">—</span>
+        <span class="kpi-sub num" id="kpiQtySub">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="topbar-group">
+    <nav class="city-jumps" aria-label="Jump to City">
+      <button class="city-btn active" data-city="all">All India</button>
+      <button class="city-btn" data-city="bangalore">Bangalore</button>
+      <button class="city-btn" data-city="delhi">Delhi NCR</button>
+      <button class="city-btn" data-city="mumbai">Mumbai</button>
+      <button class="city-btn" data-city="hyderabad">Hyderabad</button>
+      <button class="city-btn" data-city="pune">Pune</button>
+      <button class="city-btn" data-city="chennai">Chennai</button>
+    </nav>
+    <button class="icon-btn" id="btnQuality" title="BigQuery source, order deduplication & geocoding coverage">
+      <span class="quality-dot"></span><span id="qualityPct">98.7%</span>
+    </button>
+    <button class="icon-btn" id="btnBqInfo" title="BigQuery Sync & Data Freshness">⚡ BQ</button>
+    <button class="icon-btn" id="btnToggleRight" aria-label="Toggle Insights Panel">Insights ▤</button>
+  </div>
+</header>
+
+<!-- Left Filter & Visualization Control Panel -->
+<aside class="panel panel-left" id="panelLeft" aria-label="Map Controls and Filters">
+  <div class="panel-header">
+    <span class="panel-title">Controls &amp; Filters</span>
+    <button class="link-btn" id="btnResetAll">Reset All</button>
+  </div>
+  <div class="panel-body">
+
+    <div class="sec">
+      <div class="sec-head"><span class="sec-label">Find Pincode or Area</span><span class="sec-label mono">/</span></div>
+      <div class="search-wrap">
+        <input type="text" id="pinSearch" class="search-input" placeholder="e.g. 560035, Whitefield, Powai, Noida..." autocomplete="off" aria-label="Search pincode or area" />
+        <button class="search-clear" id="pinSearchClear" aria-label="Clear search">✕</button>
+        <div class="search-results" id="searchResults" role="listbox"></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span class="sec-label">Heat Metric (Order Level)</span></div>
+      <select id="metricSelect" class="select-box" aria-label="Select Heat Metric">
+        <option value="orders" selected>Order Count (Unique Vouchers)</option>
+        <option value="rev">Revenue (Invoice Total ₹)</option>
+        <option value="qty">Units Sold (Total Qty)</option>
+        <option value="gm">Gross Margin (₹)</option>
+        <option value="aov">Avg Order Value (AOV ₹)</option>
+      </select>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span class="sec-label">Display Layer</span></div>
+      <div class="seg-grid" id="layerModeGroup" role="group" aria-label="Display Layer">
+        <button class="seg-btn active" data-layer="hybrid">Hybrid</button>
+        <button class="seg-btn" data-layer="heat">Heat Only</button>
+        <button class="seg-btn" data-layer="bubbles">Bubbles</button>
+      </div>
+      <div class="sec-head" style="margin-top:10px;"><span class="sec-label">Basemap (Light Mode)</span></div>
+      <div class="seg-grid cols-2" id="basemapGroup" role="group" aria-label="Basemap Style">
+        <button class="seg-btn active" data-bm="groad">Google Road</button>
+        <button class="seg-btn" data-bm="light">Esri Light</button>
+        <button class="seg-btn" data-bm="ghybrid">Satellite</button>
+        <button class="seg-btn" data-bm="offline">Light Minimal</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head">
+        <span class="sec-label">Segment</span>
+        <span>
+          <button class="link-btn" id="segSalesBtn">Sales Only</button>
+          <span style="color:var(--text-muted)"> · </span>
+          <button class="link-btn" id="segAllBtn">All</button>
+        </span>
+      </div>
+      <div class="pill-wrap" id="segPills"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head">
+        <span class="sec-label">Channel</span>
+        <button class="link-btn" data-all="ch">All</button>
+      </div>
+      <div class="pill-wrap" id="chPills"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head">
+        <span class="sec-label">Vehicle Type</span>
+        <button class="link-btn" data-all="veh">All</button>
+      </div>
+      <div class="pill-wrap" id="vehPills"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head">
+        <span class="sec-label">Product Segment</span>
+        <button class="link-btn" data-all="prod">All</button>
+      </div>
+      <div class="pill-wrap" id="prodPills"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span class="sec-label">Fulfillment Hub</span></div>
+      <select id="hubSelect" class="select-box" aria-label="Filter by Hub"></select>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head">
+        <span class="sec-label">Heat &amp; Circle Tuning</span>
+        <div class="seg-grid cols-2" id="scaleGroup" style="width:110px;padding:2px;">
+          <button class="seg-btn active" data-scale="log" style="padding:2px 4px;font-size:10px;">Log</button>
+          <button class="seg-btn" data-scale="linear" style="padding:2px 4px;font-size:10px;">Linear</button>
+        </div>
+      </div>
+      <div class="seg-grid" id="paletteGroup" style="margin-bottom:9px;">
+        <button class="seg-btn active" data-pal="thermal">Thermal</button>
+        <button class="seg-btn" data-pal="inferno">Inferno</button>
+        <button class="seg-btn" data-pal="emerald">Emerald</button>
+      </div>
+      <div class="slider-row">
+        <label for="slOpacity">Opacity</label>
+        <input type="range" id="slOpacity" min="15" max="90" value="38" />
+        <span class="slider-val mono" id="valOpacity">38%</span>
+      </div>
+      <div class="slider-row">
+        <label for="slBubbleScale">Circle Size</label>
+        <input type="range" id="slBubbleScale" min="50" max="200" value="100" />
+        <span class="slider-val mono" id="valBubbleScale">1.0x</span>
+      </div>
+      <div class="slider-row">
+        <label for="slRadius">Heat Rad</label>
+        <input type="range" id="slRadius" min="10" max="46" value="24" />
+        <span class="slider-val mono" id="valRadius">24</span>
+      </div>
+      <div class="slider-row">
+        <label for="slBlur">Heat Blur</label>
+        <input type="range" id="slBlur" min="8" max="38" value="20" />
+        <span class="slider-val mono" id="valBlur">20</span>
+      </div>
+    </div>
+
+  </div>
+</aside>
+
+<!-- Right Leaderboard / Pincode Inspector Panel -->
+<aside class="panel panel-right" id="panelRight" aria-label="Pincode Insights and Order Inspector">
+  <div class="panel-header">
+    <span class="panel-title" id="rightTitle">Top Pincodes</span>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="link-btn" id="btnExportCsv" title="Download filtered pincode summary CSV">↓ Export CSV</button>
+      <button class="link-btn" id="btnBackOverview" style="display:none;">← All Pincodes</button>
+    </div>
+  </div>
+  <div class="panel-body" id="rightBody">
+    <div id="overviewPane">
+      <div class="view-toggle">
+        <label class="switch">
+          <input type="checkbox" id="chkViewportOnly" />
+          <span>Filter list to current map view</span>
+        </label>
+        <span class="mono" id="listCountBadge" style="color:var(--text-muted)">0</span>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head">
+          <span class="sec-label" id="rankHeader">Top 25 Pincodes by Orders</span>
+          <span class="sec-label" style="color:var(--accent-teal)">Click to inspect</span>
+        </div>
+        <div class="rank-list" id="rankList"></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head"><span class="sec-label">Segment Mix (Orders)</span></div>
+        <div class="mix-bar" id="segMixBar"></div>
+        <div class="mix-legend" id="segMixLegend"></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head"><span class="sec-label">Channel Mix (Orders)</span></div>
+        <div class="mix-bar" id="chMixBar"></div>
+        <div class="mix-legend" id="chMixLegend"></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head"><span class="sec-label">Top States / UTs</span></div>
+        <div id="stateBars"></div>
+      </div>
+    </div>
+
+    <div id="inspectorPane" style="display:none;"></div>
+  </div>
+</aside>
+
+<!-- Thermal & Contribution Size Legend -->
+<div class="legend-box" id="legendBox" aria-label="Heatmap Intensity and Contribution Size Legend">
+  <div class="legend-title">
+    <span id="legendMetric">Orders / Pincode</span>
+    <span id="legendScale" style="color:var(--accent-amber)">LOG</span>
+  </div>
+  <div class="legend-bar" id="legendBar"></div>
+  <div class="legend-ticks mono">
+    <span id="legMin">1</span>
+    <span id="legMid">—</span>
+    <span id="legMax">—</span>
+  </div>
+  <div style="border-top:1px solid var(--border-subtle);margin-top:6px;padding-top:5px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+    <span style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);">Circle = % Share</span>
+    <div style="display:flex;align-items:center;gap:6px;font-size:9.5px;color:var(--text-secondary);" class="mono">
+      <span style="display:inline-flex;align-items:center;gap:3px;"><span style="width:6px;height:6px;border-radius:50%;background:rgba(14,165,233,0.38);border:1px solid #0284c7;display:inline-block;"></span><span id="legShareMin">0.01%</span></span>
+      <span style="display:inline-flex;align-items:center;gap:3px;"><span style="width:14px;height:14px;border-radius:50%;background:rgba(220,38,38,0.38);border:1px solid #dc2626;display:inline-block;"></span><span id="legShareMax">3.5%</span></span>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom FY + Monthly Timeline Dock -->
+<footer class="timeline-dock" aria-label="Financial Year and Monthly Filter">
+  <div class="fy-row" id="fyRow"></div>
+  <div class="months-row">
+    <button class="play-btn" id="btnPlay" title="Play / Pause Monthly Timelapse" aria-label="Play Monthly Timelapse">▶</button>
+    <button class="month-chip active" data-month="all" id="monthAllChip">
+      <span class="month-name" id="monthAllLabel">All in FY</span>
+      <div class="month-bar-track"><div class="month-bar-fill" style="width:100%"></div></div>
+    </button>
+    <div id="monthChips" style="display:flex;align-items:center;gap:4px;"></div>
+  </div>
+</footer>
+
+<!-- Data Quality & Methodology Modal -->
+<div class="modal-backdrop" id="modalQuality" role="dialog" aria-modal="true" aria-labelledby="mqTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="mqTitle">BigQuery Order-Level Methodology &amp; Coverage</h2>
+      <button class="icon-btn" data-close="modalQuality">✕</button>
+    </div>
+    <div class="modal-body" id="mqBody"></div>
+  </div>
+</div>
+
+<!-- BigQuery Sync Info Modal -->
+<div class="modal-backdrop" id="modalBqInfo" role="dialog" aria-modal="true" aria-labelledby="mbTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="mbTitle">BigQuery Data Connection</h2>
+      <button class="icon-btn" data-close="modalBqInfo">✕</button>
+    </div>
+    <div class="modal-body" id="mbBody"></div>
+  </div>
+</div>
+
+<script>
+/* === Inline Leaflet 1.9.4 + Leaflet.heat + Leaflet.GoogleMutant === */
+__LEAFLET_JS__
+__LEAFLET_HEAT_JS__
+__GOOGLE_MUTANT_JS__
+</script>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDfH-Pc15rxVDmCJEb3G-rDLGse1PEDsF0" async defer onload="window.__onGmapsLoad && window.__onGmapsLoad()" onerror="window.__onGmapsFail && window.__onGmapsFail()"></script>
+
+<script>
+/* === Embedded BigQuery Order-Level Geocoded Dataset === */
+const DATA = __PAYLOAD_JSON__;
+
+(function() {
+  const PALETTES = {
+    thermal: {
+      grad: { 0.0: '#38bdf8', 0.25: '#0d9488', 0.50: '#f59e0b', 0.76: '#ea580c', 0.92: '#dc2626', 1.0: '#991b1b' },
+      css: 'linear-gradient(90deg, #38bdf8 0%, #0d9488 28%, #f59e0b 55%, #ea580c 78%, #b91c1c 100%)',
+      bubble: ['#0284c7', '#0d9488', '#d97706', '#ea580c', '#dc2626']
+    },
+    inferno: {
+      grad: { 0.0: '#fde047', 0.30: '#f59e0b', 0.58: '#ea580c', 0.82: '#dc2626', 1.0: '#7f1d1d' },
+      css: 'linear-gradient(90deg, #fde047 0%, #f59e0b 32%, #ea580c 64%, #b91c1c 100%)',
+      bubble: ['#ca8a04', '#d97706', '#ea580c', '#dc2626', '#991b1b']
+    },
+    emerald: {
+      grad: { 0.0: '#a7f3d0', 0.30: '#34d399', 0.60: '#059669', 0.85: '#047857', 1.0: '#064e3b' },
+      css: 'linear-gradient(90deg, #6ee7b7 0%, #10b981 38%, #047857 75%, #064e3b 100%)',
+      bubble: ['#34d399', '#10b981', '#059669', '#047857', '#065f46']
+    }
+  };
+
+  const CITIES = {
+    all:       { lat: 21.35, lon: 78.65, zoom: 5 },
+    bangalore: { lat: 12.96, lon: 77.62, zoom: 11 },
+    delhi:     { lat: 28.58, lon: 77.20, zoom: 10 },
+    mumbai:    { lat: 19.12, lon: 72.90, zoom: 11 },
+    hyderabad: { lat: 17.43, lon: 78.45, zoom: 11 },
+    pune:      { lat: 18.53, lon: 73.86, zoom: 11 },
+    chennai:   { lat: 13.06, lon: 80.22, zoom: 11 }
+  };
+
+  const SEG_COLORS = ['#0d9488', '#d97706', '#dc2626', '#4f46e5', '#64748b', '#db2777'];
+  const CH_COLORS  = ['#0284c7', '#d97706', '#ea580c', '#16a34a', '#9333ea'];
+  const FY_BAR_COLORS = ['#0d9488', '#d97706', '#2563eb', '#9333ea'];
+
+  const latestFy = DATA.meta.fys.length ? DATA.meta.fys[DATA.meta.fys.length - 1].id : 'ALL';
+
+  const state = {
+    metric: 'orders',
+    layerMode: 'hybrid',
+    basemap: 'groad',
+    palette: 'thermal',
+    scale: 'log',
+    radius: 24,
+    blur: 20,
+    opacity: 0.38,
+    bubbleScale: 1.0,
+    fy: latestFy,          // 'ALL' or e.g. 'FY26', 'FY27'
+    months: new Set(),     // empty = all months in active FY
+    segs: new Set([0, 1]), // default: B2C + B2B
+    chs: new Set(),
+    vehs: new Set(),
+    prods: new Set(),
+    hub: -1,
+    viewportOnly: false,
+    selectedPinId: null,
+    playing: false,
+    playTimer: null,
+    playPos: 0
+  };
+
+  let aggregated = [];
+  let aggById = new Map();
+  let totals = { orders: 0, rev: 0, qty: 0, gm: 0, pins: 0 };
+  let segTotals = [];
+  let chTotals = [];
+  let stateTotals = new Map();
+  let monthTotals = [];
+  let fyTotals = new Map();
+
+  function fmtInt(n) { return Math.round(n).toLocaleString('en-IN'); }
+  function fmtINR(n, compact = true) {
+    const sign = n < 0 ? '-' : '';
+    const a = Math.abs(n);
+    if (compact) {
+      if (a >= 1e7) return sign + '₹' + (a / 1e7).toFixed(2) + ' Cr';
+      if (a >= 1e5) return sign + '₹' + (a / 1e5).toFixed(2) + ' L';
+      if (a >= 1e3) return sign + '₹' + (a / 1e3).toFixed(1) + 'K';
+    }
+    return sign + '₹' + Math.round(a).toLocaleString('en-IN');
+  }
+  function fmtShare(s) {
+    if (s >= 0.1) return s.toFixed(2) + '%';
+    return s.toFixed(3) + '%';
+  }
+  function fmtMetric(val, m) {
+    if (m === 'orders' || m === 'qty') return fmtInt(val);
+    return fmtINR(val, true);
+  }
+  function metricLabel(m) {
+    return { orders: 'Orders', rev: 'Revenue (₹)', qty: 'Units', gm: 'Gross Margin (₹)', aov: 'Avg Order Value' }[m] || 'Orders';
+  }
+  function escHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+  function getActiveFyMonthIndices() {
+    const out = [];
+    for (let i = 0; i < DATA.meta.months.length; i++) {
+      if (state.fy === 'ALL' || DATA.meta.monthFys[i] === state.fy) out.push(i);
+    }
+    return out;
+  }
+
+  // === Initialize Map ===
+  const map = L.map('map', {
+    center: [CITIES.all.lat, CITIES.all.lon],
+    zoom: CITIES.all.zoom,
+    minZoom: 4,
+    maxZoom: 16,
+    zoomControl: false,
+    preferCanvas: true
+  });
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+  const GMAP_LIGHT_STYLES = [
+    { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+    { featureType: 'transit', stylers: [{ visibility: 'simplified' }] }
+  ];
+
+  const tileLayers = {
+    light: L.layerGroup([
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ', maxZoom: 16
+      }),
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+        attribution: '', maxZoom: 16, opacity: 0.9
+      })
+    ])
+  };
+  let gmapsReady = false;
+  let gmapsFailed = false;
+  let activeTileLayer = tileLayers.light.addTo(map);
+
+  function ensureGoogleLayers() {
+    if (tileLayers.groad || !window.google || !window.google.maps) return;
+    tileLayers.groad = L.gridLayer.googleMutant({ type: 'roadmap', styles: GMAP_LIGHT_STYLES, maxZoom: 19 });
+    tileLayers.ghybrid = L.gridLayer.googleMutant({ type: 'hybrid', maxZoom: 19 });
+  }
+
+  window.__onGmapsLoad = function() {
+    if (gmapsFailed) return;
+    gmapsReady = true;
+    ensureGoogleLayers();
+    if (state.basemap.startsWith('g')) setBasemap(state.basemap);
+  };
+  window.__onGmapsFail = function() {
+    gmapsFailed = true;
+    if (state.basemap.startsWith('g')) setBasemap('light');
+  };
+  window.gm_authFailure = function() {
+    gmapsFailed = true;
+    if (state.basemap.startsWith('g')) setBasemap('light');
+  };
+  if (window.google && window.google.maps) window.__onGmapsLoad();
+
+  const offlineGroup = L.layerGroup();
+  (function buildOfflineRef() {
+    const style = { color: 'rgba(15,23,42,0.12)', weight: 1, interactive: false };
+    for (let lat = 8; lat <= 36; lat += 4) L.polyline([[lat, 68], [lat, 97]], style).addTo(offlineGroup);
+    for (let lon = 68; lon <= 96; lon += 4) L.polyline([[8, lon], [36, lon]], style).addTo(offlineGroup);
+    const hubs = [
+      ['Bengaluru', 12.97, 77.59], ['Mumbai', 19.08, 72.88], ['Delhi NCR', 28.61, 77.21],
+      ['Hyderabad', 17.39, 78.49], ['Pune', 18.52, 73.86], ['Chennai', 13.08, 80.27],
+      ['Kolkata', 22.57, 88.36], ['Ahmedabad', 23.02, 72.57], ['Jaipur', 26.91, 75.79],
+      ['Kochi', 9.93, 76.27], ['Guwahati', 26.14, 91.74]
+    ];
+    hubs.forEach(([name, lat, lon]) => {
+      L.marker([lat, lon], {
+        interactive: false,
+        icon: L.divIcon({
+          className: '',
+          html: `<div style="color:#334155;font-size:10.5px;font-weight:700;white-space:nowrap;text-shadow:0 1px 2px rgba(255,255,255,0.9);">${name}</div>`
+        })
+      }).addTo(offlineGroup);
+    });
+  })();
+
+  let heatLayer = null;
+  const canvasRenderer = L.canvas({ padding: 0.5 });
+  const bubbleLayer = L.layerGroup().addTo(map);
+  let highlightRing = null;
+
+  function setBasemap(bm) {
+    if (bm.startsWith('g')) {
+      if (gmapsFailed) bm = 'light';
+      else if (!gmapsReady) {
+        state.basemap = bm;
+        document.querySelectorAll('#basemapGroup .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.bm === bm));
+        return;
+      } else {
+        ensureGoogleLayers();
+      }
+    }
+    state.basemap = bm;
+    if (activeTileLayer) { map.removeLayer(activeTileLayer); activeTileLayer = null; }
+    if (map.hasLayer(offlineGroup)) map.removeLayer(offlineGroup);
+    if (bm === 'offline') {
+      offlineGroup.addTo(map);
+    } else if (tileLayers[bm]) {
+      activeTileLayer = tileLayers[bm].addTo(map);
+      if (activeTileLayer.bringToBack) activeTileLayer.bringToBack();
+      else if (activeTileLayer.eachLayer) activeTileLayer.eachLayer(l => l.bringToBack && l.bringToBack());
+    }
+    document.body.classList.add('theme-light');
+    document.querySelectorAll('#basemapGroup .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.bm === bm));
+  }
+
+  // === Build Filter UI & FY Controls ===
+  function buildFilterControls() {
+    const m = DATA.meta;
+    document.getElementById('brandSub').textContent = `BigQuery · vw_sales_complete · Thru ${m.maxDateDisp}`;
+
+    const segC = new Array(m.segs.length).fill(0);
+    const chC  = new Array(m.channels.length).fill(0);
+    const vehC = new Array(m.vehs.length).fill(0);
+    const prdC = new Array(m.prods.length).fill(0);
+    const hubC = new Array(m.hubs.length).fill(0);
+    for (const r of DATA.cube) {
+      const oc = r[7];
+      segC[r[2]] += oc; chC[r[3]] += oc; vehC[r[4]] += oc; prdC[r[5]] += oc; hubC[r[6]] += oc;
+    }
+
+    function renderPills(elId, labels, counts, activeSet, tealStyle) {
+      const el = document.getElementById(elId);
+      el.innerHTML = '';
+      labels.forEach((lbl, idx) => {
+        if (!counts[idx]) return;
+        const btn = document.createElement('button');
+        btn.className = 'pill' + (activeSet.size === 0 || activeSet.has(idx) ? (tealStyle ? ' active-teal' : ' active') : '');
+        btn.dataset.idx = idx;
+        btn.innerHTML = `${escHtml(lbl)} <span class="cnt num">${fmtInt(counts[idx])}</span>`;
+        btn.addEventListener('click', () => {
+          if (activeSet.size === 0) activeSet.add(idx);
+          else if (activeSet.has(idx)) activeSet.delete(idx);
+          else activeSet.add(idx);
+          const totalNonZero = counts.filter(c => c > 0).length;
+          if (activeSet.size >= totalNonZero) activeSet.clear();
+          syncPillClasses(elId, activeSet, tealStyle);
+          recomputeAndRender();
+        });
+        el.appendChild(btn);
+      });
+    }
+
+    renderPills('segPills', m.segs, segC, state.segs, false);
+    renderPills('chPills', m.channels, chC, state.chs, true);
+    renderPills('vehPills', m.vehs, vehC, state.vehs, true);
+    renderPills('prodPills', m.prods, prdC, state.prods, false);
+
+    const hubSel = document.getElementById('hubSelect');
+    hubSel.innerHTML = `<option value="-1">All Fulfillment Hubs (${fmtInt(m.mappedOrders)})</option>`;
+    m.hubs.forEach((h, i) => {
+      if (!hubC[i]) return;
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = `${h} (${fmtInt(hubC[i])} orders)`;
+      hubSel.appendChild(opt);
+    });
+
+    // Build FY Buttons
+    const fyRow = document.getElementById('fyRow');
+    fyRow.innerHTML = `<span class="fy-tag">Financial Year</span>`;
+    const allBtn = document.createElement('button');
+    allBtn.className = 'fy-btn' + (state.fy === 'ALL' ? ' active' : '');
+    allBtn.dataset.fy = 'ALL';
+    allBtn.innerHTML = `All FYs <span class="fy-sub num" id="fyc-ALL"></span>`;
+    allBtn.addEventListener('click', () => selectFY('ALL'));
+    fyRow.appendChild(allBtn);
+
+    m.fys.forEach(fy => {
+      const btn = document.createElement('button');
+      btn.className = 'fy-btn' + (state.fy === fy.id ? ' active' : '');
+      btn.dataset.fy = fy.id;
+      btn.innerHTML = `${escHtml(fy.label)} <span class="fy-sub">(${escHtml(fy.range)})</span> <span class="fy-sub num" id="fyc-${fy.id}"></span>`;
+      btn.addEventListener('click', () => selectFY(fy.id));
+      fyRow.appendChild(btn);
+    });
+
+    renderMonthStrip();
+    document.getElementById('qualityPct').textContent = ((m.mappedOrders / m.totalUniqueOrders) * 100).toFixed(1) + '%';
+    buildModals();
+  }
+
+  function selectFY(fyId) {
+    stopTimelapse();
+    state.fy = fyId;
+    state.months.clear();
+    document.querySelectorAll('#fyRow .fy-btn').forEach(b => b.classList.toggle('active', b.dataset.fy === fyId));
+    renderMonthStrip();
+    recomputeAndRender();
+  }
+
+  function renderMonthStrip() {
+    const mc = document.getElementById('monthChips');
+    mc.innerHTML = '';
+    const activeIndices = getActiveFyMonthIndices();
+    document.getElementById('monthAllLabel').textContent = state.fy === 'ALL' ? 'All Months' : `Full ${state.fy}`;
+
+    let prevFy = null;
+    activeIndices.forEach(idx => {
+      const fy = DATA.meta.monthFys[idx];
+      if (state.fy === 'ALL' && prevFy && prevFy !== fy) {
+        const sep = document.createElement('div');
+        sep.className = 'fy-sep';
+        mc.appendChild(sep);
+      }
+      prevFy = fy;
+      const mo = DATA.meta.months[idx];
+      const btn = document.createElement('button');
+      btn.className = 'month-chip' + (state.months.has(idx) ? ' active' : '');
+      btn.dataset.month = idx;
+      btn.title = mo.endsWith('*') ? `${mo.slice(0,-1)} (MTD thru ${DATA.meta.maxDateDisp})` : `${mo} (${fy})`;
+      btn.innerHTML = `<span class="month-name">${escHtml(mo)}</span><div class="month-bar-track"><div class="month-bar-fill" id="mbar-${idx}" style="width:0%"></div></div>`;
+      btn.addEventListener('click', () => {
+        stopTimelapse();
+        if (state.months.has(idx)) state.months.delete(idx);
+        else { state.months.clear(); state.months.add(idx); }
+        syncMonthChips();
+        recomputeAndRender();
+      });
+      mc.appendChild(btn);
+    });
+    syncMonthChips();
+  }
+
+  function syncPillClasses(elId, activeSet, tealStyle) {
+    const cls = tealStyle ? 'active-teal' : 'active';
+    document.querySelectorAll(`#${elId} .pill`).forEach(btn => {
+      const idx = Number(btn.dataset.idx);
+      btn.classList.toggle(cls, activeSet.size === 0 || activeSet.has(idx));
+    });
+  }
+
+  function syncMonthChips() {
+    document.getElementById('monthAllChip').classList.toggle('active', state.months.size === 0);
+    document.querySelectorAll('#monthChips .month-chip').forEach(btn => {
+      btn.classList.toggle('active', state.months.has(Number(btn.dataset.month)));
+    });
+  }
+
+  // === Core Fast Aggregation ===
+  function recomputeAndRender() {
+    const pins = DATA.pins;
+    const cube = DATA.cube;
+    const nPins = pins.length;
+    const mLen = DATA.meta.months.length;
+    const monthFys = DATA.meta.monthFys;
+
+    const pOrd = new Float64Array(nPins);
+    const pRev = new Float64Array(nPins);
+    const pQty = new Float64Array(nPins);
+    const pGm  = new Float64Array(nPins);
+
+    segTotals = new Array(DATA.meta.segs.length).fill(0);
+    chTotals  = new Array(DATA.meta.channels.length).fill(0);
+    monthTotals = new Array(mLen).fill(0);
+    fyTotals = new Map();
+    let allFyCount = 0;
+
+    const fMonths = state.months.size > 0;
+    const fSegs   = state.segs.size > 0;
+    const fChs    = state.chs.size > 0;
+    const fVehs   = state.vehs.size > 0;
+    const fProds  = state.prods.size > 0;
+    const fHub    = state.hub >= 0;
+
+    for (let i = 0; i < cube.length; i++) {
+      const r = cube[i];
+      if (fSegs && !state.segs.has(r[2])) continue;
+      if (fChs && !state.chs.has(r[3])) continue;
+      if (fVehs && !state.vehs.has(r[4])) continue;
+      if (fProds && !state.prods.has(r[5])) continue;
+      if (fHub && r[6] !== state.hub) continue;
+
+      const mi = r[1];
+      const fy = monthFys[mi];
+      const oc = r[7];
+      monthTotals[mi] += oc;
+      fyTotals.set(fy, (fyTotals.get(fy) || 0) + oc);
+      allFyCount += oc;
+
+      if (state.fy !== 'ALL' && fy !== state.fy) continue;
+      if (fMonths && !state.months.has(mi)) continue;
+
+      const pid = r[0];
+      pOrd[pid] += oc;
+      pRev[pid] += r[8];
+      pQty[pid] += r[9];
+      pGm[pid]  += r[10];
+      segTotals[r[2]] += oc;
+      chTotals[r[3]]  += oc;
+    }
+
+    // Update FY pill order counts
+    const elAll = document.getElementById('fyc-ALL');
+    if (elAll) elAll.textContent = `· ${fmtInt(allFyCount)}`;
+    DATA.meta.fys.forEach(f => {
+      const el = document.getElementById('fyc-' + f.id);
+      if (el) el.textContent = `· ${fmtInt(fyTotals.get(f.id) || 0)}`;
+    });
+
+    // Update monthly mini-bars for active FY
+    const visMonths = getActiveFyMonthIndices();
+    const maxMo = Math.max(1, ...visMonths.map(i => monthTotals[i]));
+    visMonths.forEach(i => {
+      const el = document.getElementById('mbar-' + i);
+      if (el) el.style.width = Math.max(6, Math.round((monthTotals[i] / maxMo) * 100)) + '%';
+    });
+
+    aggregated = [];
+    aggById = new Map();
+    stateTotals = new Map();
+    let tOrd = 0, tRev = 0, tQty = 0, tGm = 0;
+
+    for (let id = 0; id < nPins; id++) {
+      const oc = pOrd[id];
+      if (oc === 0) continue;
+      const rev = pRev[id], qty = pQty[id], gm = pGm[id];
+      const aov = oc > 0 ? rev / oc : 0;
+      const val = state.metric === 'orders' ? oc
+                : state.metric === 'rev'    ? Math.max(0, rev)
+                : state.metric === 'qty'    ? Math.max(0, qty)
+                : state.metric === 'gm'     ? Math.max(0, gm)
+                : Math.max(0, aov);
+      const pm = pins[id];
+      const obj = {
+        id, pin: pm[0], lat: pm[1], lon: pm[2], place: pm[3], dist: pm[4], state: pm[5],
+        exact: pm[6], brands: pm[7], orders: oc, rev, qty, gm, aov, val, share: 0
+      };
+      aggregated.push(obj);
+      aggById.set(id, obj);
+      tOrd += oc; tRev += rev; tQty += qty; tGm += gm;
+      const st = pm[5] || 'Other';
+      stateTotals.set(st, (stateTotals.get(st) || 0) + oc);
+    }
+
+    aggregated.sort((a, b) => b.val - a.val);
+    totals = { orders: tOrd, rev: tRev, qty: tQty, gm: tGm, pins: aggregated.length };
+
+    const totalMetricSum = aggregated.reduce((s, d) => s + (d.val > 0 ? d.val : 0), 0) || 1;
+    for (let i = 0; i < aggregated.length; i++) {
+      aggregated[i].share = aggregated[i].val > 0 ? (aggregated[i].val / totalMetricSum) * 100 : 0;
+    }
+
+    renderKPIs();
+    renderMapLayers();
+    renderRightPanel();
+    if (state.selectedPinId !== null) renderPincodeInspector(state.selectedPinId);
+  }
+
+  function renderKPIs() {
+    const fyScope = state.fy === 'ALL' ? 'All FYs' : state.fy;
+    const aov = totals.orders > 0 ? totals.rev / totals.orders : 0;
+    const gmPct = totals.rev !== 0 ? ((totals.gm / totals.rev) * 100).toFixed(1) : '0.0';
+    document.getElementById('kpiOrders').textContent = fmtInt(totals.orders);
+    document.getElementById('kpiOrdersSub').textContent = state.months.size === 1 ? DATA.meta.months[[...state.months][0]] : fyScope;
+    document.getElementById('kpiRev').textContent = fmtINR(totals.rev, true);
+    document.getElementById('kpiRevSub').textContent = `GM ${fmtINR(totals.gm, true)}`;
+    document.getElementById('kpiAov').textContent = fmtINR(aov, false);
+    document.getElementById('kpiGmSub').textContent = `${gmPct}% margin`;
+    document.getElementById('kpiPins').textContent = fmtInt(totals.pins);
+    document.getElementById('kpiQtySub').textContent = `${fmtInt(totals.qty)} units`;
+  }
+
+  function renderMapLayers() {
+    if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
+    bubbleLayer.clearLayers();
+
+    if (aggregated.length === 0) {
+      updateLegend(0, 0, 0, 0, 0);
+      return;
+    }
+
+    const vals = aggregated.map(d => d.val).filter(v => v > 0);
+    const maxVal = vals.length ? vals[0] : 1;
+    const maxShare = aggregated.length ? Math.max(0.001, aggregated[0].share) : 1;
+    const minShare = aggregated.length ? aggregated[aggregated.length - 1].share : 0;
+    const p98 = vals.length > 20 ? vals[Math.floor(vals.length * 0.015)] : maxVal;
+    const refMax = Math.max(1, p98);
+    const minVal = vals.length ? vals[vals.length - 1] : 0;
+    const midVal = state.scale === 'log'
+      ? Math.exp((Math.log(Math.max(1, minVal)) + Math.log(Math.max(1, refMax))) / 2)
+      : (minVal + refMax) / 2;
+    updateLegend(minVal, midVal, refMax, minShare, maxShare);
+
+    const pal = PALETTES[state.palette];
+    const op = state.opacity;
+
+    if (state.layerMode === 'heat' || state.layerMode === 'hybrid') {
+      const heatPts = [];
+      const denom = state.scale === 'log' ? Math.log1p(refMax) : refMax;
+      for (let i = 0; i < aggregated.length; i++) {
+        const d = aggregated[i];
+        if (d.val <= 0) continue;
+        const raw = state.scale === 'log' ? Math.log1p(d.val) / denom : d.val / denom;
+        heatPts.push([d.lat, d.lon, Math.min(1.0, Math.max(0.08, raw))]);
+      }
+      heatLayer = L.heatLayer(heatPts, {
+        radius: state.radius,
+        blur: state.blur,
+        maxZoom: 12,
+        max: 1.0,
+        minOpacity: Math.min(0.45, op * 0.65),
+        gradient: pal.grad
+      }).addTo(map);
+      if (heatLayer._canvas) {
+        const heatAlpha = state.layerMode === 'hybrid' ? Math.min(0.65, op * 0.85) : op;
+        heatLayer._canvas.style.opacity = heatAlpha.toFixed(2);
+      }
+    }
+
+    if (state.layerMode === 'bubbles' || state.layerMode === 'hybrid') {
+      const isBubbles = state.layerMode === 'bubbles';
+      const denom = state.scale === 'log' ? Math.log1p(refMax) : refMax;
+      const maxR = (isBubbles ? 30 : 24) * state.bubbleScale;
+      const minR = (isBubbles ? 3.2 : 2.6) * Math.sqrt(state.bubbleScale);
+
+      for (let i = aggregated.length - 1; i >= 0; i--) {
+        const d = aggregated[i];
+        const colorNorm = d.val > 0 ? Math.min(1, (state.scale === 'log' ? Math.log1p(d.val) : d.val) / denom) : 0;
+        const cIdx = Math.min(pal.bubble.length - 1, Math.floor(colorNorm * pal.bubble.length));
+        const color = pal.bubble[cIdx];
+
+        const contribRatio = Math.sqrt(Math.max(0, d.share) / maxShare);
+        const radius = minR + contribRatio * (maxR - minR);
+
+        const mk = L.circleMarker([d.lat, d.lon], {
+          renderer: canvasRenderer,
+          radius,
+          color,
+          weight: isBubbles ? 1.25 : 1.1,
+          opacity: Math.min(0.85, op + 0.32),
+          fillColor: color,
+          fillOpacity: isBubbles ? op : Math.max(0.18, op * 0.88)
+        });
+
+        mk.on('mouseover', function() {
+          if (!this.getTooltip()) {
+            this.bindTooltip(buildTooltipHtml(d), { direction: 'top', offset: [0, -6], className: 'pin-tooltip', opacity: 1 }).openTooltip();
+          }
+        });
+        mk.on('click', () => selectPincode(d.id, false));
+        mk.addTo(bubbleLayer);
+      }
+    }
+  }
+
+  function buildTooltipHtml(d) {
+    return `
+      <div class="tt-pin"><span class="mono">${escHtml(d.pin)}</span><span>${fmtInt(d.orders)} orders (${fmtShare(d.share)})</span></div>
+      <div class="tt-place">${escHtml(d.place)}${d.dist ? ', ' + escHtml(d.dist) : ''}</div>
+      <div class="tt-grid">
+        <div><div class="tt-k">Contribution</div><div class="tt-v num" style="color:var(--accent-amber)">${fmtShare(d.share)}</div></div>
+        <div><div class="tt-k">Revenue</div><div class="tt-v num">${fmtINR(d.rev, true)}</div></div>
+        <div><div class="tt-k">Avg Order</div><div class="tt-v num">${fmtINR(d.aov, false)}</div></div>
+        <div><div class="tt-k">Gross Margin</div><div class="tt-v num">${fmtINR(d.gm, true)}</div></div>
+      </div>
+      <div class="tt-hint">Click to view order details →</div>
+    `;
+  }
+
+  function updateLegend(minV, midV, maxV, minS = 0, maxS = 0) {
+    document.getElementById('legendMetric').textContent = metricLabel(state.metric) + ' / Pin';
+    document.getElementById('legendScale').textContent = state.scale.toUpperCase();
+    document.getElementById('legendBar').style.background = PALETTES[state.palette].css;
+    document.getElementById('legMin').textContent = fmtMetric(minV, state.metric);
+    document.getElementById('legMid').textContent = fmtMetric(midV, state.metric);
+    document.getElementById('legMax').textContent = fmtMetric(maxV, state.metric) + '+';
+    document.getElementById('legShareMin').textContent = minS >= 0.01 ? minS.toFixed(2) + '%' : '<0.01%';
+    document.getElementById('legShareMax').textContent = maxS >= 0.1 ? maxS.toFixed(1) + '%' : maxS.toFixed(2) + '%';
+  }
+
+  map.on('click', (e) => {
+    if (state.layerMode !== 'heat' || aggregated.length === 0) return;
+    const clickPt = map.latLngToContainerPoint(e.latlng);
+    let best = null, bestDist = 26;
+    for (const d of aggregated) {
+      const pt = map.latLngToContainerPoint([d.lat, d.lon]);
+      const dist = Math.hypot(pt.x - clickPt.x, pt.y - clickPt.y);
+      if (dist < bestDist) { bestDist = dist; best = d; }
+    }
+    if (best) selectPincode(best.id, false);
+  });
+
+  // === Right Panel ===
+  function getVisibleList() {
+    if (!state.viewportOnly) return aggregated;
+    const b = map.getBounds();
+    return aggregated.filter(d => b.contains([d.lat, d.lon]));
+  }
+
+  function renderRightPanel() {
+    const list = getVisibleList();
+    document.getElementById('listCountBadge').textContent = `${fmtInt(list.length)} pins`;
+    document.getElementById('rankHeader').textContent = `Top 25 Pincodes by ${metricLabel(state.metric)}`;
+
+    const rankEl = document.getElementById('rankList');
+    if (list.length === 0) {
+      rankEl.innerHTML = `<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:12px;">No matching orders in this filter/view.</div>`;
+    } else {
+      const top = list.slice(0, 25);
+      const maxV = Math.max(1, top[0].val);
+      rankEl.innerHTML = top.map((d, idx) => {
+        const w = Math.max(4, Math.round((d.val / maxV) * 100));
+        return `
+          <div class="rank-row" data-pinid="${d.id}" tabindex="0" role="button">
+            <div class="rank-bg" style="width:${w}%"></div>
+            <div class="rank-top">
+              <div><span class="rank-num mono">#${idx + 1}</span><span class="rank-pin mono">${escHtml(d.pin)}</span></div>
+              <span class="rank-metric num">${fmtMetric(d.val, state.metric)}</span>
+            </div>
+            <div class="rank-sub">
+              <span class="rank-loc">${escHtml(d.place)}${d.dist ? ' · ' + escHtml(d.dist) : ''}</span>
+              <span class="num">${fmtShare(d.share)} · ${state.metric === 'orders' ? fmtINR(d.rev, true) : fmtInt(d.orders) + ' ord'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+      rankEl.querySelectorAll('.rank-row').forEach(row => {
+        const open = () => selectPincode(Number(row.dataset.pinid), true);
+        row.addEventListener('click', open);
+        row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+      });
+    }
+
+    renderMix('segMixBar', 'segMixLegend', DATA.meta.segs, segTotals, SEG_COLORS);
+    renderMix('chMixBar', 'chMixLegend', DATA.meta.channels, chTotals, CH_COLORS);
+
+    const stArr = [...stateTotals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const maxSt = stArr.length ? stArr[0][1] : 1;
+    document.getElementById('stateBars').innerHTML = stArr.map(([st, cnt]) => `
+      <div class="state-row">
+        <span class="state-name" title="${escHtml(st)}">${escHtml(st)}</span>
+        <div class="state-track"><div class="state-fill" style="width:${Math.max(3, Math.round(cnt / maxSt * 100))}%"></div></div>
+        <span class="state-val num">${fmtInt(cnt)}</span>
+      </div>
+    `).join('');
+  }
+
+  function renderMix(barId, legId, labels, counts, colors) {
+    const sum = counts.reduce((a, b) => a + b, 0) || 1;
+    const items = labels.map((l, i) => ({ l, c: counts[i] || 0, col: colors[i % colors.length] })).filter(x => x.c > 0).sort((a, b) => b.c - a.c);
+    document.getElementById(barId).innerHTML = items.map(x => `<div style="width:${(x.c / sum * 100).toFixed(2)}%;background:${x.col}" title="${escHtml(x.l)}: ${fmtInt(x.c)}"></div>`).join('');
+    document.getElementById(legId).innerHTML = items.map(x => `<span><span class="mix-dot" style="background:${x.col}"></span>${escHtml(x.l)} <strong>${(x.c / sum * 100).toFixed(0)}%</strong></span>`).join('');
+  }
+
+  // === Pincode Inspector ===
+  function selectPincode(pinId, flyToPin) {
+    state.selectedPinId = pinId;
+    const pm = DATA.pins[pinId];
+    if (!pm) return;
+    document.getElementById('panelRight').classList.remove('collapsed-right');
+    document.body.classList.remove('right-collapsed');
+    if (highlightRing) map.removeLayer(highlightRing);
+    highlightRing = L.circleMarker([pm[1], pm[2]], {
+      radius: 14, color: '#d97706', weight: 2.5, fillColor: '#f59e0b', fillOpacity: 0.18, interactive: false
+    }).addTo(map);
+    if (flyToPin) map.flyTo([pm[1], pm[2]], Math.max(map.getZoom(), 12), { duration: 0.75 });
+    renderPincodeInspector(pinId);
+  }
+
+  function renderPincodeInspector(pinId) {
+    const pm = DATA.pins[pinId];
+    const d = aggById.get(pinId);
+    document.getElementById('overviewPane').style.display = 'none';
+    const pane = document.getElementById('inspectorPane');
+    pane.style.display = 'block';
+    document.getElementById('rightTitle').textContent = `Pincode Inspector`;
+    document.getElementById('btnBackOverview').style.display = 'inline';
+    document.getElementById('btnExportCsv').style.display = 'none';
+
+    const mLen = DATA.meta.months.length;
+    const moOrd = new Array(mLen).fill(0);
+    const sMap = new Array(DATA.meta.segs.length).fill(0);
+    const cMap = new Array(DATA.meta.channels.length).fill(0);
+    const pMap = new Array(DATA.meta.prods.length).fill(0);
+    const vMap = new Array(DATA.meta.vehs.length).fill(0);
+
+    const fMonths = state.months.size > 0;
+    const fSegs   = state.segs.size > 0;
+    const fChs    = state.chs.size > 0;
+    const fVehs   = state.vehs.size > 0;
+    const fProds  = state.prods.size > 0;
+    const fHub    = state.hub >= 0;
+
+    for (const r of DATA.cube) {
+      if (r[0] !== pinId) continue;
+      if (fSegs && !state.segs.has(r[2])) continue;
+      if (fChs && !state.chs.has(r[3])) continue;
+      if (fVehs && !state.vehs.has(r[4])) continue;
+      if (fProds && !state.prods.has(r[5])) continue;
+      if (fHub && r[6] !== state.hub) continue;
+      const mi = r[1];
+      moOrd[mi] += r[7];
+      if (state.fy !== 'ALL' && DATA.meta.monthFys[mi] !== state.fy) continue;
+      if (fMonths && !state.months.has(mi)) continue;
+      sMap[r[2]] += r[7]; cMap[r[3]] += r[7]; pMap[r[5]] += r[7]; vMap[r[4]] += r[7];
+    }
+
+    const orders = d ? d.orders : 0;
+    const rev = d ? d.rev : 0;
+    const qty = d ? d.qty : 0;
+    const gm = d ? d.gm : 0;
+    const aov = orders > 0 ? rev / orders : 0;
+    const gmPct = rev !== 0 ? ((gm / rev) * 100).toFixed(1) : '0.0';
+
+    // SVG Monthly Trend scoped to active FY (or all FYs color-coded!)
+    const visMonths = getActiveFyMonthIndices();
+    const fyIdxMap = Object.fromEntries(DATA.meta.fys.map((f, i) => [f.id, i]));
+    const maxM = Math.max(1, ...visMonths.map(i => moOrd[i]));
+    const slotW = Math.max(15, Math.floor(310 / Math.max(1, visMonths.length)));
+    const bw = Math.max(9, slotW - 4);
+    const totalW = visMonths.length * slotW + 8;
+
+    const svgBars = visMonths.map((mi, pos) => {
+      const cnt = moOrd[mi];
+      const h = Math.max(2, Math.round((cnt / maxM) * 40));
+      const x = pos * slotW + 4;
+      const y = 60 - h;
+      const active = state.months.size === 0 || state.months.has(mi);
+      const fyCol = FY_BAR_COLORS[(fyIdxMap[DATA.meta.monthFys[mi]] || 0) % FY_BAR_COLORS.length];
+      const fill = active ? (state.fy === 'ALL' ? fyCol : '#d97706') : 'rgba(148,163,184,0.35)';
+      const showVal = visMonths.length <= 13 || cnt === maxM || pos === visMonths.length - 1;
+      const lbl = visMonths.length <= 13 ? DATA.meta.months[mi].slice(0, 3) : (pos % 3 === 0 ? DATA.meta.months[mi] : '');
+      return `
+        <rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="2.5" fill="${fill}"><title>${DATA.meta.months[mi]} (${DATA.meta.monthFys[mi]}): ${cnt} orders</title></rect>
+        ${showVal && cnt ? `<text x="${x + bw/2}" y="${y - 4}" text-anchor="middle" fill="var(--text-secondary)" font-size="8.5" font-weight="600">${cnt}</text>` : ''}
+        ${lbl ? `<text x="${x + bw/2}" y="77" text-anchor="middle" fill="var(--text-muted)" font-size="8.5">${lbl}</text>` : ''}
+      `;
+    }).join('');
+
+    function chips(labels, arr) {
+      const tot = arr.reduce((a, b) => a + b, 0) || 1;
+      return labels.map((l, i) => arr[i] ? `<span class="badge-mini" style="margin:0 4px 4px 0;padding:3px 6px;">${escHtml(l)}: <strong>${fmtInt(arr[i])}</strong> (${Math.round(arr[i]/tot*100)}%)</span>` : '').join('');
+    }
+
+    const rawSamples = (DATA.samples[pinId] || DATA.samples[String(pinId)] || []);
+    const samples = rawSamples.filter(o => {
+      const sOk = state.segs.size === 0 || state.segs.has(o[2]);
+      const cOk = state.chs.size === 0 || state.chs.has(o[3]);
+      const mi = o[8];
+      const fyOk = state.fy === 'ALL' || mi === undefined || DATA.meta.monthFys[mi] === state.fy;
+      return sOk && cOk && fyOk;
+    }).slice(0, 6);
+
+    const orderRows = samples.map(o => {
+      const segName = DATA.meta.segs[o[2]] || '';
+      const chName  = DATA.meta.channels[o[3]] || '';
+      const sCls = segName === 'B2C' ? 'b2c' : segName === 'B2B' ? 'b2b' : segName === 'Credit Note' ? 'cn' : '';
+      return `
+        <tr>
+          <td>
+            <div class="mono" style="font-weight:600;color:var(--text-primary);font-size:10.5px;">${escHtml(o[0])}</div>
+            <div style="color:var(--text-muted);font-size:10px;">${escHtml(o[1])}${o[7] > 1 ? ` · ${o[7]} lines` : ''}</div>
+          </td>
+          <td>
+            <span class="badge-mini ${sCls}">${escHtml(segName)}</span>
+            <div style="color:var(--text-secondary);font-size:10px;margin-top:2px;">${escHtml(chName)}</div>
+            <div style="color:var(--text-muted);font-size:10px;">${escHtml(o[4])}</div>
+          </td>
+          <td style="text-align:right;white-space:nowrap;">
+            <div class="num" style="font-weight:700;color:var(--text-primary)">${fmtINR(o[6], false)}</div>
+            <div class="num" style="color:var(--text-muted);font-size:10px;">Qty ${o[5]}</div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    const trendTitle = state.fy === 'ALL' ? 'Monthly Orders Trend (All FYs)' : `Monthly Orders Trend (${state.fy})`;
+
+    pane.innerHTML = `
+      <div class="insp-head">
+        <div>
+          <div class="insp-pin mono">${escHtml(pm[0])}</div>
+          <div class="insp-place">${escHtml(pm[3])}</div>
+          <div class="insp-sub">${escHtml(pm[4])}${pm[5] ? ', ' + escHtml(pm[5]) : ''} · ${pm[6] ? 'Exact PIN Geo' : 'Zone Centroid'}</div>
+        </div>
+        <button class="icon-btn" id="btnZoomPin">⊕ Zoom</button>
+      </div>
+
+      <div class="insp-kpis">
+        <div class="insp-card">
+          <div class="k">Orders (Vouchers)</div>
+          <div class="v num" style="color:var(--accent-amber)">${fmtInt(orders)}</div>
+          <div class="s num">${d ? fmtShare(d.share) + ' share' : '0% share'} · ${fmtInt(qty)} units</div>
+        </div>
+        <div class="insp-card">
+          <div class="k">Revenue</div>
+          <div class="v num">${fmtINR(rev, true)}</div>
+          <div class="s num">${fmtINR(rev, false)}</div>
+        </div>
+        <div class="insp-card">
+          <div class="k">Avg Order Value</div>
+          <div class="v num">${fmtINR(aov, false)}</div>
+          <div class="s">Per unique voucher</div>
+        </div>
+        <div class="insp-card">
+          <div class="k">Gross Margin</div>
+          <div class="v num">${fmtINR(gm, true)}</div>
+          <div class="s num">${gmPct}% of revenue</div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head"><span class="sec-label">${trendTitle}</span></div>
+        <svg class="spark-svg" viewBox="0 0 ${totalW} 86" preserveAspectRatio="xMidYMid meet">${svgBars}</svg>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head"><span class="sec-label">Order Breakdown</span></div>
+        <div style="margin-bottom:5px;">${chips(DATA.meta.segs, sMap)}${chips(DATA.meta.channels, cMap)}</div>
+        <div>${chips(DATA.meta.prods, pMap)}${chips(DATA.meta.vehs, vMap)}</div>
+        ${pm[7] ? `<div style="margin-top:7px;font-size:11px;color:var(--text-secondary);"><strong style="color:var(--text-muted);font-size:10px;text-transform:uppercase;">Top Brands:</strong> ${escHtml(pm[7])}</div>` : ''}
+      </div>
+
+      <div class="sec">
+        <div class="sec-head">
+          <span class="sec-label">Top Orders (Voucher Level)</span>
+          <span class="sec-label" style="color:var(--text-muted)">By Value</span>
+        </div>
+        <table class="order-table">
+          <thead><tr><th>Voucher / Date</th><th>Details</th><th style="text-align:right">Total</th></tr></thead>
+          <tbody>${orderRows || '<tr><td colspan="3" style="color:var(--text-muted)">No matching sample orders in this FY/filter</td></tr>'}</tbody>
+        </table>
+      </div>
+    `;
+
+    document.getElementById('btnZoomPin').addEventListener('click', () => {
+      map.flyTo([pm[1], pm[2]], 13, { duration: 0.7 });
+    });
+  }
+
+  function closeInspector() {
+    state.selectedPinId = null;
+    if (highlightRing) { map.removeLayer(highlightRing); highlightRing = null; }
+    document.getElementById('inspectorPane').style.display = 'none';
+    document.getElementById('overviewPane').style.display = 'block';
+    document.getElementById('rightTitle').textContent = 'Top Pincodes';
+    document.getElementById('btnBackOverview').style.display = 'none';
+    document.getElementById('btnExportCsv').style.display = 'inline';
+  }
+
+  // === Search ===
+  const searchInput = document.getElementById('pinSearch');
+  const searchClear = document.getElementById('pinSearchClear');
+  const searchBox   = document.getElementById('searchResults');
+
+  searchInput.addEventListener('input', () => {
+    const q = searchInput.value.trim().toLowerCase();
+    searchClear.style.display = q ? 'block' : 'none';
+    if (!q) { searchBox.classList.remove('open'); return; }
+
+    const matches = [];
+    for (let i = 0; i < DATA.pins.length; i++) {
+      const p = DATA.pins[i];
+      if (p[0].includes(q) || p[3].toLowerCase().includes(q) || p[4].toLowerCase().includes(q) || p[5].toLowerCase().includes(q)) {
+        const agg = aggById.get(i);
+        matches.push({ id: i, p, ord: agg ? agg.orders : 0 });
+        if (matches.length >= 20) break;
+      }
+    }
+    matches.sort((a, b) => b.ord - a.ord);
+    searchBox.innerHTML = matches.length === 0
+      ? `<div style="padding:10px;color:var(--text-muted);font-size:11px;">No matching pincode or locality</div>`
+      : matches.map(m => `
+        <div class="sr-item" data-id="${m.id}">
+          <div><div class="sr-pin mono">${escHtml(m.p[0])}</div><div class="sr-sub">${escHtml(m.p[3])}, ${escHtml(m.p[4])}</div></div>
+          <div class="sr-cnt num">${fmtInt(m.ord)} ord</div>
+        </div>
+      `).join('');
+    searchBox.querySelectorAll('.sr-item').forEach(el => {
+      el.addEventListener('click', () => { selectPincode(Number(el.dataset.id), true); searchBox.classList.remove('open'); });
+    });
+    searchBox.classList.add('open');
+  });
+  searchClear.addEventListener('click', () => { searchInput.value = ''; searchClear.style.display = 'none'; searchBox.classList.remove('open'); });
+  document.addEventListener('click', e => { if (!e.target.closest('.search-wrap')) searchBox.classList.remove('open'); });
+
+  // === Timelapse ===
+  function stopTimelapse() {
+    if (state.playTimer) { clearInterval(state.playTimer); state.playTimer = null; }
+    state.playing = false;
+    document.getElementById('btnPlay').textContent = '▶';
+  }
+  document.getElementById('btnPlay').addEventListener('click', () => {
+    if (state.playing) { stopTimelapse(); return; }
+    const vis = getActiveFyMonthIndices();
+    if (!vis.length) return;
+    state.playing = true;
+    document.getElementById('btnPlay').textContent = '❚❚';
+    const cur = state.months.size === 1 ? vis.indexOf([...state.months][0]) : -1;
+    state.playPos = cur;
+    const step = () => {
+      state.playPos = (state.playPos + 1) % vis.length;
+      state.months.clear();
+      state.months.add(vis[state.playPos]);
+      syncMonthChips();
+      recomputeAndRender();
+    };
+    step();
+    state.playTimer = setInterval(step, 1250);
+  });
+  document.getElementById('monthAllChip').addEventListener('click', () => {
+    stopTimelapse();
+    state.months.clear();
+    syncMonthChips();
+    recomputeAndRender();
+  });
+
+  // === Controls Bindings ===
+  document.getElementById('metricSelect').addEventListener('change', e => { state.metric = e.target.value; recomputeAndRender(); });
+  document.getElementById('hubSelect').addEventListener('change', e => { state.hub = Number(e.target.value); recomputeAndRender(); });
+  document.getElementById('chkViewportOnly').addEventListener('change', e => { state.viewportOnly = e.target.checked; renderRightPanel(); });
+  map.on('moveend', () => { if (state.viewportOnly && state.selectedPinId === null) renderRightPanel(); });
+
+  document.querySelectorAll('#layerModeGroup .seg-btn').forEach(b => b.addEventListener('click', () => {
+    state.layerMode = b.dataset.layer;
+    document.querySelectorAll('#layerModeGroup .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+    renderMapLayers();
+  }));
+  document.querySelectorAll('#basemapGroup .seg-btn').forEach(b => b.addEventListener('click', () => setBasemap(b.dataset.bm)));
+  document.querySelectorAll('#scaleGroup .seg-btn').forEach(b => b.addEventListener('click', () => {
+    state.scale = b.dataset.scale;
+    document.querySelectorAll('#scaleGroup .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+    renderMapLayers();
+  }));
+  document.querySelectorAll('#paletteGroup .seg-btn').forEach(b => b.addEventListener('click', () => {
+    state.palette = b.dataset.pal;
+    document.querySelectorAll('#paletteGroup .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+    renderMapLayers();
+  }));
+
+  document.getElementById('slOpacity').addEventListener('input', e => {
+    state.opacity = Number(e.target.value) / 100; document.getElementById('valOpacity').textContent = e.target.value + '%'; renderMapLayers();
+  });
+  document.getElementById('slBubbleScale').addEventListener('input', e => {
+    state.bubbleScale = Number(e.target.value) / 100; document.getElementById('valBubbleScale').textContent = state.bubbleScale.toFixed(1) + 'x'; renderMapLayers();
+  });
+  document.getElementById('slRadius').addEventListener('input', e => {
+    state.radius = Number(e.target.value); document.getElementById('valRadius').textContent = state.radius; renderMapLayers();
+  });
+  document.getElementById('slBlur').addEventListener('input', e => {
+    state.blur = Number(e.target.value); document.getElementById('valBlur').textContent = state.blur; renderMapLayers();
+  });
+
+  document.getElementById('segSalesBtn').addEventListener('click', () => { state.segs = new Set([0, 1]); syncPillClasses('segPills', state.segs, false); recomputeAndRender(); });
+  document.getElementById('segAllBtn').addEventListener('click', () => { state.segs.clear(); syncPillClasses('segPills', state.segs, false); recomputeAndRender(); });
+  document.querySelectorAll('[data-all]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.all;
+    if (k === 'ch') { state.chs.clear(); syncPillClasses('chPills', state.chs, true); }
+    if (k === 'veh') { state.vehs.clear(); syncPillClasses('vehPills', state.vehs, true); }
+    if (k === 'prod') { state.prods.clear(); syncPillClasses('prodPills', state.prods, false); }
+    recomputeAndRender();
+  }));
+
+  document.getElementById('btnResetAll').addEventListener('click', () => {
+    stopTimelapse();
+    state.metric = 'orders'; state.fy = latestFy; state.months.clear();
+    state.segs = new Set([0, 1]); state.chs.clear(); state.vehs.clear(); state.prods.clear(); state.hub = -1;
+    state.viewportOnly = false;
+    document.getElementById('metricSelect').value = 'orders';
+    document.getElementById('hubSelect').value = '-1';
+    document.getElementById('chkViewportOnly').checked = false;
+    document.querySelectorAll('#fyRow .fy-btn').forEach(b => b.classList.toggle('active', b.dataset.fy === state.fy));
+    syncPillClasses('segPills', state.segs, false);
+    syncPillClasses('chPills', state.chs, true);
+    syncPillClasses('vehPills', state.vehs, true);
+    syncPillClasses('prodPills', state.prods, false);
+    renderMonthStrip();
+    closeInspector();
+    recomputeAndRender();
+  });
+
+  document.querySelectorAll('.city-btn').forEach(btn => btn.addEventListener('click', () => {
+    const c = CITIES[btn.dataset.city];
+    if (!c) return;
+    document.querySelectorAll('.city-btn').forEach(x => x.classList.toggle('active', x === btn));
+    map.flyTo([c.lat, c.lon], c.zoom, { duration: 0.85 });
+  }));
+
+  document.getElementById('btnToggleLeft').addEventListener('click', () => {
+    const p = document.getElementById('panelLeft');
+    p.classList.toggle('collapsed-left');
+    document.body.classList.toggle('left-collapsed', p.classList.contains('collapsed-left'));
+  });
+  document.getElementById('btnToggleRight').addEventListener('click', () => {
+    const p = document.getElementById('panelRight');
+    p.classList.toggle('collapsed-right');
+    document.body.classList.toggle('right-collapsed', p.classList.contains('collapsed-right'));
+  });
+  document.getElementById('btnBackOverview').addEventListener('click', closeInspector);
+
+  document.getElementById('btnExportCsv').addEventListener('click', () => {
+    const rows = getVisibleList();
+    const header = ['Pincode', 'Locality', 'District', 'State', 'Latitude', 'Longitude', 'FY_Filter', 'Orders_UniqueVouchers', 'Contribution_Pct', 'Revenue_INR', 'AvgOrderValue_INR', 'Units_Qty', 'GrossMargin_INR'];
+    const lines = [header.join(',')];
+    for (const d of rows) {
+      lines.push([
+        d.pin, `"${(d.place||'').replace(/"/g,'""')}"`, `"${(d.dist||'').replace(/"/g,'""')}"`, `"${(d.state||'').replace(/"/g,'""')}"`,
+        d.lat, d.lon, state.fy, d.orders, d.share.toFixed(4), d.rev.toFixed(2), d.aov.toFixed(2), d.qty.toFixed(1), d.gm.toFixed(2)
+      ].join(','));
+    }
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `Sales_Pincode_Heatmap_${state.fy}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  function buildModals() {
+    const m = DATA.meta;
+    const cov = ((m.mappedOrders / m.totalUniqueOrders) * 100).toFixed(2);
+    const hubsList = (m.unmappedTopHubs || []).map(([h, c]) => `<li><strong>${escHtml(h)}</strong>: ${fmtInt(c)} orders</li>`).join('');
+    document.getElementById('mqBody').innerHTML = `
+      <p>Sourced directly from <code>${escHtml(m.source)}</code> (${escHtml(m.minDate)} to ${escHtml(m.maxDate)}) and aggregated strictly at the <strong>Order Level</strong> using <code>voucher_no</code> scoped with <code>voucher_type</code>.</p>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="l">BQ Line Items</div><div class="v num">${fmtInt(m.totalLineItems)}</div></div>
+        <div class="stat-box"><div class="l">Unique Orders</div><div class="v num" style="color:var(--accent-amber)">${fmtInt(m.totalUniqueOrders)}</div></div>
+        <div class="stat-box"><div class="l">Mapped Coverage</div><div class="v num" style="color:var(--accent-green)">${cov}%</div></div>
+      </div>
+      <ul style="padding-left:18px;margin-bottom:10px;">
+        <li><strong>Multi-Line Order Deduplication:</strong> ${fmtInt(m.forwardFilledLines)} continuation rows with blank <code>voucher_no</code> were forward-filled inside BigQuery SQL by <code>s_no</code> per <code>(data_source, month)</code> so each invoice counts once while summing full Revenue, Qty, and Gross Margin.</li>
+        <li><strong>Financial Year Subdivision:</strong> Months are dynamically grouped into Indian Financial Years (Apr–Mar): ${m.fys.map(f => `<strong>${escHtml(f.label)}</strong> (${escHtml(f.range)})`).join(', ')}. An asterisk (<code>*</code>) marks an in-progress MTD month.</li>
+        <li><strong>Pincode Geocoding:</strong> <strong>${fmtInt(m.exactGeoOrders)}</strong> orders matched exact 6-digit India Post / GeoNames coordinates across <strong>${fmtInt(m.uniqueMappedPins)}</strong> pincodes; ${fmtInt(m.approxGeoOrders)} matched at postal-zone level.</li>
+      </ul>
+      <p><strong>Unmapped Orders (${fmtInt(m.unmappedNoPin + m.unmappedInvalidPin)} · ${fmtINR(m.unmappedRev, true)}):</strong> Primarily walk-in retail store sales without delivery pincodes.</p>
+      <ul style="padding-left:18px;margin-top:4px;">${hubsList}</ul>
+    `;
+
+    document.getElementById('mbBody').innerHTML = `
+      <p>This dashboard is linked directly to BigQuery view <code>${escHtml(m.source)}</code>.</p>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="l">Data Through</div><div class="v num" style="font-size:13px;">${escHtml(m.maxDateDisp)}</div></div>
+        <div class="stat-box"><div class="l">Last Synced</div><div class="v num" style="font-size:12px;">${escHtml(m.syncedAt)}</div></div>
+        <div class="stat-box"><div class="l">Financial Years</div><div class="v num" style="font-size:13px;">${m.fys.map(f => f.label).join(', ')}</div></div>
+      </div>
+      <p><strong>Refresh locally anytime:</strong></p>
+      <div class="code-block">python sync_from_bq.py &amp;&amp; git commit -am "Sync BQ data" &amp;&amp; git push</div>
+      <p><strong>Automated Daily GitHub Sync:</strong> Add a GCP Service Account JSON key (with <code>BigQuery Data Viewer</code> + <code>BigQuery Job User</code> roles on <code>salesdata-498810</code>) as repository secret <code>GCP_SA_KEY</code> in GitHub Settings → Secrets → Actions. The included <code>.github/workflows/sync-bigquery.yml</code> workflow will refresh this live site automatically every morning at 07:00 IST (or on demand via Actions → Run workflow).</p>
+    `;
+  }
+
+  document.getElementById('btnQuality').addEventListener('click', () => document.getElementById('modalQuality').classList.add('open'));
+  document.getElementById('btnBqInfo').addEventListener('click', () => document.getElementById('modalBqInfo').classList.add('open'));
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.close).classList.remove('open')));
+  document.querySelectorAll('.modal-backdrop').forEach(bd => bd.addEventListener('click', e => { if (e.target === bd) bd.classList.remove('open'); }));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      searchBox.classList.remove('open');
+    } else if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
+      e.preventDefault();
+      document.getElementById('panelLeft').classList.remove('collapsed-left');
+      document.body.classList.remove('left-collapsed');
+      searchInput.focus();
+    }
+  });
+
+  buildFilterControls();
+  recomputeAndRender();
+})();
+</script>
+</body>
+</html>
