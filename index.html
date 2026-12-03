@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
 <title>Sales Geographic Heatmap — BigQuery Order-Level Intelligence</title>
 <style>
 /* === Inline Leaflet CSS === */
@@ -698,18 +698,19 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
-  width: 100%; height: 100%; overflow: hidden;
+  width: 100%; height: 100%; height: 100dvh; overflow: hidden;
   font-family: var(--font-sans);
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-size: 13px;
   -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
 }
 .num { font-variant-numeric: tabular-nums; }
 .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 /* === Full-Bleed Map === */
-#map { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; background: var(--bg-canvas); }
+#map { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 1; background: var(--bg-canvas); }
 .leaflet-container { background: var(--bg-canvas); font-family: var(--font-sans); }
 .leaflet-control-attribution {
   background: var(--bg-panel) !important;
@@ -1049,15 +1050,136 @@ body.left-collapsed .legend-box { left: 12px; }
 .stat-box .v { font-size: 16px; font-weight: 700; color: var(--text-primary); margin-top: 2px; }
 .code-block { background: #0f172a; color: #e2e8f0; border-radius: var(--radius-sm); padding: 10px 12px; font-family: var(--font-mono); font-size: 11.5px; margin: 8px 0; overflow-x: auto; }
 
-/* Responsive */
+/* Drawer Backdrop & Mobile Handle */
+.drawer-backdrop {
+  position: fixed; inset: 0; z-index: 440;
+  background: rgba(15, 23, 42, 0.36); backdrop-filter: blur(2px);
+  opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+}
+.drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+.sheet-handle {
+  display: none; width: 38px; height: 4px; border-radius: 99px;
+  background: var(--border-strong); margin: 8px auto 2px; flex-shrink: 0;
+}
+.panel-close-btn {
+  display: none; background: var(--bg-elevated); color: var(--text-secondary);
+  border: 1px solid var(--border-subtle); border-radius: 6px;
+  width: 28px; height: 28px; font-size: 13px; font-weight: 700;
+  cursor: pointer; place-items: center;
+}
+.mobile-kpi-inline { display: none; font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+.mobile-kpi-inline strong { color: var(--accent-amber); font-weight: 700; }
+
+/* === Responsive Breakpoints === */
+/* Narrow Desktop & Tablet Landscape (<= 1340px) */
 @media (max-width: 1340px) {
   .topbar { flex-wrap: wrap; row-gap: 6px; }
-  .panel { top: 112px; }
+  .topbar-group { max-width: 100%; }
+  .city-jumps { overflow-x: auto; scrollbar-width: none; max-width: calc(100vw - 260px); }
+  .city-jumps::-webkit-scrollbar { display: none; }
+  .panel { top: 114px; }
 }
-@media (max-width: 860px) {
+
+/* Tablet Portrait & Small Laptop (<= 1100px) — panels act as overlay drawers */
+@media (max-width: 1100px) {
+  .panel { z-index: 560; top: 112px; bottom: 104px; }
+  .panel-left { width: min(320px, calc(100vw - 24px)); }
+  .panel-right { width: min(360px, calc(100vw - 24px)); }
+  .panel-close-btn { display: grid; }
+  .legend-box { left: 12px !important; bottom: 104px; }
+  .leaflet-bottom.leaflet-right .leaflet-control-zoom {
+    margin-right: 12px !important;
+    margin-bottom: 108px !important;
+  }
+}
+
+/* Compact Tablet / Large Phone (<= 767px) — full-width mobile bottom sheets */
+@media (max-width: 767px) {
+  .topbar {
+    top: max(8px, env(safe-area-inset-top));
+    left: 8px; right: 8px; gap: 6px;
+    flex-direction: column; align-items: stretch;
+  }
+  .topbar-group {
+    padding: 5px 8px; gap: 6px; border-radius: 12px;
+    justify-content: space-between;
+  }
+  .brand-block { border-right: none; padding-right: 0; gap: 7px; min-width: 0; flex: 1; }
+  .brand-mark { width: 26px; height: 26px; font-size: 11.5px; }
+  .brand-title { font-size: 12.5px; }
+  .brand-sub { display: none; }
+  .mobile-kpi-inline { display: block; overflow: hidden; text-overflow: ellipsis; }
   .kpi-strip { display: none; }
-  .panel-left { width: 280px; }
-  .panel-right { width: 310px; }
+
+  .topbar-group.nav-group {
+    padding: 4px 6px; gap: 5px;
+    overflow-x: auto; scrollbar-width: none;
+    justify-content: flex-start;
+  }
+  .topbar-group.nav-group::-webkit-scrollbar { display: none; }
+  .city-jumps { max-width: none; gap: 2px; }
+  .city-btn { padding: 5px 8px; font-size: 11.5px; }
+  .icon-btn { padding: 6px 9px; font-size: 11.5px; min-height: 32px; }
+  .btn-label-hide-xs { display: none; }
+  #btnToggleRightMobile { display: inline-flex !important; }
+  #btnToggleRight { display: none !important; }
+
+  /* Bottom Sheet Drawers on Mobile */
+  .sheet-handle { display: block; }
+  .panel {
+    top: auto; left: 0 !important; right: 0 !important; bottom: 0 !important;
+    width: 100vw !important; max-width: 100vw;
+    height: 76dvh; max-height: calc(100dvh - 56px);
+    border-radius: 18px 18px 0 0;
+    border-left: none; border-right: none; border-bottom: none;
+    padding-bottom: env(safe-area-inset-bottom);
+    z-index: 620;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  }
+  .panel.collapsed-left,
+  .panel.collapsed-right {
+    transform: translateY(105%);
+    opacity: 0; pointer-events: none;
+  }
+  .panel-header { padding: 6px 14px 10px; }
+  .panel-body { padding: 12px 14px 20px; -webkit-overflow-scrolling: touch; }
+
+  /* Touch-friendly controls inside drawers */
+  .pill { padding: 6px 11px; font-size: 12px; }
+  .seg-btn { padding: 7px 6px; font-size: 11.5px; }
+  .select-box, .search-input { padding: 9px 10px; font-size: 13px; }
+  .slider-row { margin-bottom: 10px; }
+  .rank-row { padding: 9px 10px; }
+
+  /* Bottom FY + Month Timeline Dock */
+  .timeline-dock {
+    left: 8px; right: 8px; transform: none;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    max-width: none; padding: 6px 8px; border-radius: 12px;
+  }
+  .fy-row { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 5px; }
+  .fy-row::-webkit-scrollbar { display: none; }
+  .fy-tag { display: none; }
+  .fy-btn { padding: 4px 9px; font-size: 11px; flex-shrink: 0; }
+  .month-chip { min-width: 48px; padding: 4px 6px; }
+  .month-name { font-size: 10.5px; }
+
+  /* Compact Legend & Zoom Clear of Dock */
+  .legend-box {
+    left: 8px !important;
+    bottom: calc(106px + env(safe-area-inset-bottom));
+    min-width: 164px; padding: 5px 8px;
+  }
+  .legend-box .legend-title { font-size: 9px; margin-bottom: 3px; }
+  .leaflet-bottom.leaflet-right .leaflet-control-zoom {
+    margin-right: 8px !important;
+    margin-bottom: calc(108px + env(safe-area-inset-bottom)) !important;
+  }
+  .modal-card { max-width: calc(100vw - 20px); }
+  .stat-grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 430px) {
   .legend-box { display: none; }
 }
 </style>
@@ -1065,16 +1187,18 @@ body.left-collapsed .legend-box { left: 12px; }
 <body class="theme-light">
 
 <div id="map" role="region" aria-label="Interactive Geographic Sales Heatmap"></div>
+<div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
 
 <!-- Top Telemetry Bar -->
 <header class="topbar">
   <div class="topbar-group">
-    <button class="icon-btn" id="btnToggleLeft" aria-label="Toggle Filters Panel">☰ Filters</button>
+    <button class="icon-btn" id="btnToggleLeft" aria-label="Toggle Filters Panel">☰ <span class="btn-label-hide-xs">Filters</span></button>
     <div class="brand-block">
       <div class="brand-mark" aria-hidden="true">HM</div>
-      <div>
+      <div style="min-width:0;">
         <div class="brand-title">Sales Geographic Heatmap</div>
         <div class="brand-sub" id="brandSub">BigQuery · vw_sales_complete</div>
+        <div class="mobile-kpi-inline num" id="mobileKpiLine">—</div>
       </div>
     </div>
     <div class="kpi-strip" aria-live="polite">
@@ -1099,9 +1223,10 @@ body.left-collapsed .legend-box { left: 12px; }
         <span class="kpi-sub num" id="kpiQtySub">—</span>
       </div>
     </div>
+    <button class="icon-btn" id="btnToggleRightMobile" aria-label="Toggle Insights Panel" style="display:none;">▤</button>
   </div>
 
-  <div class="topbar-group">
+  <div class="topbar-group nav-group">
     <nav class="city-jumps" aria-label="Jump to City">
       <button class="city-btn active" data-city="all">All India</button>
       <button class="city-btn" data-city="bangalore">Bangalore</button>
@@ -1115,15 +1240,19 @@ body.left-collapsed .legend-box { left: 12px; }
       <span class="quality-dot"></span><span id="qualityPct">98.7%</span>
     </button>
     <button class="icon-btn" id="btnBqInfo" title="BigQuery Sync & Data Freshness">⚡ BQ</button>
-    <button class="icon-btn" id="btnToggleRight" aria-label="Toggle Insights Panel">Insights ▤</button>
+    <button class="icon-btn" id="btnToggleRight" aria-label="Toggle Insights Panel"><span class="btn-label-hide-xs">Insights </span>▤</button>
   </div>
 </header>
 
 <!-- Left Filter & Visualization Control Panel -->
 <aside class="panel panel-left" id="panelLeft" aria-label="Map Controls and Filters">
+  <div class="sheet-handle" aria-hidden="true"></div>
   <div class="panel-header">
     <span class="panel-title">Controls &amp; Filters</span>
-    <button class="link-btn" id="btnResetAll">Reset All</button>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button class="link-btn" id="btnResetAll">Reset All</button>
+      <button class="panel-close-btn" data-close-panel="left" aria-label="Close Filters">✕</button>
+    </div>
   </div>
   <div class="panel-body">
 
@@ -1244,11 +1373,13 @@ body.left-collapsed .legend-box { left: 12px; }
 
 <!-- Right Leaderboard / Pincode Inspector Panel -->
 <aside class="panel panel-right" id="panelRight" aria-label="Pincode Insights and Order Inspector">
+  <div class="sheet-handle" aria-hidden="true"></div>
   <div class="panel-header">
     <span class="panel-title" id="rightTitle">Top Pincodes</span>
     <div style="display:flex;gap:8px;align-items:center;">
       <button class="link-btn" id="btnExportCsv" title="Download filtered pincode summary CSV">↓ Export CSV</button>
       <button class="link-btn" id="btnBackOverview" style="display:none;">← All Pincodes</button>
+      <button class="panel-close-btn" data-close-panel="right" aria-label="Close Insights">✕</button>
     </div>
   </div>
   <div class="panel-body" id="rightBody">
@@ -2612,6 +2743,10 @@ const DATA = {"meta":{"source":"BigQuery · salesdata-498810.sales_db.vw_sales_c
     document.getElementById('kpiGmSub').textContent = `${gmPct}% margin`;
     document.getElementById('kpiPins').textContent = fmtInt(totals.pins);
     document.getElementById('kpiQtySub').textContent = `${fmtInt(totals.qty)} units`;
+    const mKpi = document.getElementById('mobileKpiLine');
+    if (mKpi) {
+      mKpi.innerHTML = `<strong>${fmtInt(totals.orders)}</strong> ord · ${fmtINR(totals.rev, true)} · ${fmtInt(totals.pins)} pins`;
+    }
   }
 
   function renderMapLayers() {
@@ -2801,8 +2936,7 @@ const DATA = {"meta":{"source":"BigQuery · salesdata-498810.sales_db.vw_sales_c
     state.selectedPinId = pinId;
     const pm = DATA.pins[pinId];
     if (!pm) return;
-    document.getElementById('panelRight').classList.remove('collapsed-right');
-    document.body.classList.remove('right-collapsed');
+    setPanelOpen('right', true);
     if (highlightRing) map.removeLayer(highlightRing);
     highlightRing = L.circleMarker([pm[1], pm[2]], {
       radius: 14, color: '#d97706', weight: 2.5, fillColor: '#f59e0b', fillOpacity: 0.18, interactive: false
@@ -3130,16 +3264,67 @@ const DATA = {"meta":{"source":"BigQuery · salesdata-498810.sales_db.vw_sales_c
     map.flyTo([c.lat, c.lon], c.zoom, { duration: 0.85 });
   }));
 
+  // === Responsive Drawer Manager (Mobile Bottom-Sheets, Tablet Overlays, Desktop Docked) ===
+  const panelLeft = document.getElementById('panelLeft');
+  const panelRight = document.getElementById('panelRight');
+  const drawerBackdrop = document.getElementById('drawerBackdrop');
+  const isCompactScreen = () => window.innerWidth <= 1100;
+
+  function syncBackdrop() {
+    const leftOpen = !panelLeft.classList.contains('collapsed-left');
+    const rightOpen = !panelRight.classList.contains('collapsed-right');
+    document.body.classList.toggle('left-collapsed', !leftOpen);
+    document.body.classList.toggle('right-collapsed', !rightOpen);
+    drawerBackdrop.classList.toggle('open', isCompactScreen() && (leftOpen || rightOpen));
+  }
+
+  function setPanelOpen(side, open) {
+    if (side === 'left') {
+      panelLeft.classList.toggle('collapsed-left', !open);
+      if (open && isCompactScreen()) panelRight.classList.add('collapsed-right');
+    } else {
+      panelRight.classList.toggle('collapsed-right', !open);
+      if (open && isCompactScreen()) panelLeft.classList.add('collapsed-left');
+    }
+    syncBackdrop();
+  }
+
+  function applyResponsiveDefaults(initial = false) {
+    if (isCompactScreen()) {
+      if (initial) {
+        panelLeft.classList.add('collapsed-left');
+        panelRight.classList.add('collapsed-right');
+      } else {
+        // Ensure both aren't open simultaneously when shrinking
+        if (!panelLeft.classList.contains('collapsed-left') && !panelRight.classList.contains('collapsed-right')) {
+          panelLeft.classList.add('collapsed-left');
+        }
+      }
+    } else if (initial) {
+      panelLeft.classList.remove('collapsed-left');
+      panelRight.classList.remove('collapsed-right');
+    }
+    syncBackdrop();
+    setTimeout(() => map.invalidateSize(), 260);
+  }
+
   document.getElementById('btnToggleLeft').addEventListener('click', () => {
-    const p = document.getElementById('panelLeft');
-    p.classList.toggle('collapsed-left');
-    document.body.classList.toggle('left-collapsed', p.classList.contains('collapsed-left'));
+    setPanelOpen('left', panelLeft.classList.contains('collapsed-left'));
   });
   document.getElementById('btnToggleRight').addEventListener('click', () => {
-    const p = document.getElementById('panelRight');
-    p.classList.toggle('collapsed-right');
-    document.body.classList.toggle('right-collapsed', p.classList.contains('collapsed-right'));
+    setPanelOpen('right', panelRight.classList.contains('collapsed-right'));
   });
+  document.getElementById('btnToggleRightMobile').addEventListener('click', () => {
+    setPanelOpen('right', panelRight.classList.contains('collapsed-right'));
+  });
+  drawerBackdrop.addEventListener('click', () => {
+    setPanelOpen('left', false);
+    setPanelOpen('right', false);
+  });
+  document.querySelectorAll('[data-close-panel]').forEach(btn => {
+    btn.addEventListener('click', () => setPanelOpen(btn.dataset.closePanel, false));
+  });
+  window.addEventListener('resize', () => applyResponsiveDefaults(false));
   document.getElementById('btnBackOverview').addEventListener('click', closeInspector);
 
   document.getElementById('btnExportCsv').addEventListener('click', () => {
@@ -3201,14 +3386,15 @@ const DATA = {"meta":{"source":"BigQuery · salesdata-498810.sales_db.vw_sales_c
     if (e.key === 'Escape') {
       document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
       searchBox.classList.remove('open');
+      if (isCompactScreen()) { setPanelOpen('left', false); setPanelOpen('right', false); }
     } else if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
       e.preventDefault();
-      document.getElementById('panelLeft').classList.remove('collapsed-left');
-      document.body.classList.remove('left-collapsed');
+      setPanelOpen('left', true);
       searchInput.focus();
     }
   });
 
+  applyResponsiveDefaults(true);
   buildFilterControls();
   recomputeAndRender();
 })();
