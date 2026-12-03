@@ -2893,7 +2893,7 @@ const DATA = {"meta":{"source":"BigQuery · salesdata-498810.sales_db.vw_sales_c
       const mi = o[8];
       const fyOk = state.fy === 'ALL' || mi === undefined || DATA.meta.monthFys[mi] === state.fy;
       return sOk && cOk && fyOk;
-    }).slice(0, 6);
+    }).sort((a, b) => Math.abs(b[6]) - Math.abs(a[6])).slice(0, 6);
 
     const orderRows = samples.map(o => {
       const segName = DATA.meta.segs[o[2]] || '';
