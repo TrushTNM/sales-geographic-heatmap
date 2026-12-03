@@ -2434,7 +2434,6 @@ const DATA = {"meta":{"source":"BigQuery · salesdata-498810.sales_db.vw_sales_c
     gmapsFailed = true;
     if (state.basemap.startsWith('g')) setBasemap('light');
   };
-  if (window.google && window.google.maps) window.__onGmapsLoad();
 
   const offlineGroup = L.layerGroup();
   (function buildOfflineRef() {
@@ -2487,6 +2486,7 @@ const DATA = {"meta":{"source":"BigQuery · salesdata-498810.sales_db.vw_sales_c
     document.body.classList.add('theme-light');
     document.querySelectorAll('#basemapGroup .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.bm === bm));
   }
+  if (window.google && window.google.maps) window.__onGmapsLoad();
 
   // === Build Filter UI & FY Controls ===
   function buildFilterControls() {

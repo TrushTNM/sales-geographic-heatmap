@@ -980,7 +980,6 @@ const DATA = __PAYLOAD_JSON__;
     gmapsFailed = true;
     if (state.basemap.startsWith('g')) setBasemap('light');
   };
-  if (window.google && window.google.maps) window.__onGmapsLoad();
 
   const offlineGroup = L.layerGroup();
   (function buildOfflineRef() {
@@ -1033,6 +1032,7 @@ const DATA = __PAYLOAD_JSON__;
     document.body.classList.add('theme-light');
     document.querySelectorAll('#basemapGroup .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.bm === bm));
   }
+  if (window.google && window.google.maps) window.__onGmapsLoad();
 
   // === Build Filter UI & FY Controls ===
   function buildFilterControls() {
