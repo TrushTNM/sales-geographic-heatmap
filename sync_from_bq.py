@@ -496,6 +496,188 @@ def main():
     payload_json = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
     print(f"  Payload size: {len(payload_json)/1024:.1f} KB | Mapped orders: {exact_orders + approx_orders:,} / {int(meta_row['total_orders']):,} ({(exact_orders+approx_orders)/int(meta_row['total_orders'])*100:.2f}%) across {len(sorted_pins):,} pincodes")
 
+    # === [5/5] FY27 Plan vs Actual (Marketplace & Non-Marketplace) ===
+    print("[5/5] Querying FY27 Marketplace & Non-Marketplace Actuals for Plan vs Actual dashboard...")
+    sql_mp_act = f"""
+    WITH mp_lines AS (
+      SELECT
+        FORMAT_DATE('%Y-%m', invoice_date) AS month_key,
+        CASE
+          WHEN TRIM(city) IN ('Bangalore', 'Hyderabad', 'Chennai', 'Mumbai', 'Pune', 'Delhi') THEN TRIM(city)
+          ELSE 'Rest of India'
+        END AS city,
+        IF(REGEXP_CONTAINS(UPPER(TRIM(lead_source)), r'^FLIPKART'), 'Flipkart', 'Amazon') AS platform,
+        LAST_VALUE(NULLIF(TRIM(COALESCE(voucher_no, '')), '') IGNORE NULLS) OVER (
+          PARTITION BY data_source, FORMAT_DATE('%Y-%m', invoice_date)
+          ORDER BY s_no
+          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS ff_voucher_no,
+        TRIM(COALESCE(voucher_type, '')) AS voucher_type,
+        CAST(COALESCE(invoice_total, 0) AS FLOAT64) AS inv
+      FROM `{VIEW_FQN}`
+      WHERE invoice_date BETWEEN DATE '2026-04-01' AND DATE '2027-03-31'
+        AND UPPER(TRIM(COALESCE(lead_source, ''))) IN ('AMAZON', 'FLIPKART', 'FLIPKART OLD BATTERY')
+    )
+    SELECT
+      month_key, city, platform,
+      ROUND(SUM(inv), 2) AS gmv,
+      COUNT(DISTINCT CONCAT(voucher_type, '||', COALESCE(ff_voucher_no, ''))) AS orders
+    FROM mp_lines
+    GROUP BY 1, 2, 3
+    ORDER BY 1, 2, 3
+    """
+    mp_act_rows = run_bq_query(sql_mp_act, max_rows=5000)
+
+    sql_nonmp_act = f"""
+    WITH base AS (
+      SELECT
+        FORMAT_DATE('%Y-%m', invoice_date) AS month_key,
+        CASE
+          WHEN TRIM(city) = 'Bangalore Store' THEN 'Bangalore'
+          WHEN TRIM(city) IN ('Bangalore', 'Hyderabad', 'Chennai', 'Mumbai', 'Pune', 'Delhi') THEN TRIM(city)
+          ELSE 'Rest of India'
+        END AS city,
+        CASE
+          WHEN TRIM(city) = 'Bangalore Store' THEN 'Store'
+          WHEN LOWER(TRIM(COALESCE(category_segment,''))) LIKE '%old%' AND LOWER(TRIM(COALESCE(category_segment,''))) LIKE '%b2b%' THEN 'B2B'
+          WHEN LOWER(TRIM(COALESCE(category_segment,''))) LIKE '%old%' THEN 'B2C'
+          WHEN UPPER(TRIM(COALESCE(category_segment,''))) = 'B2B' THEN 'B2B'
+          WHEN UPPER(TRIM(COALESCE(category_segment,''))) = 'B2C' THEN 'B2C'
+          ELSE 'Other'
+        END AS seg,
+        CASE
+          WHEN TRIM(city) = 'Bangalore Store' THEN 'Store'
+          WHEN LOWER(TRIM(COALESCE(category_segment,''))) LIKE '%old%' AND LOWER(TRIM(COALESCE(category_segment,''))) LIKE '%battery%' THEN 'Old Battery'
+          WHEN LOWER(TRIM(COALESCE(category_segment,''))) LIKE '%old%' AND LOWER(TRIM(COALESCE(category_segment,''))) LIKE '%tyre%' THEN 'Old Tyre'
+          WHEN LOWER(TRIM(COALESCE(category_segment,''))) LIKE '%old%' THEN 'Others'
+          WHEN UPPER(TRIM(COALESCE(vehicle_category,''))) = 'TYRE' THEN 'Tyre'
+          WHEN UPPER(TRIM(COALESCE(vehicle_category,''))) = 'BATTERY' THEN 'Battery'
+          WHEN UPPER(TRIM(COALESCE(vehicle_category,''))) = 'ALLOYS' THEN 'Alloy'
+          ELSE 'Others'
+        END AS prod,
+        CASE
+          WHEN UPPER(TRIM(COALESCE(product_segment,''))) = '2W' THEN '2W'
+          WHEN UPPER(TRIM(COALESCE(product_segment,''))) = 'PCR' THEN 'PCR'
+          ELSE 'Other'
+        END AS veh,
+        LAST_VALUE(NULLIF(TRIM(COALESCE(voucher_no, '')), '') IGNORE NULLS) OVER (
+          PARTITION BY data_source, FORMAT_DATE('%Y-%m', invoice_date)
+          ORDER BY s_no
+          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS ff_voucher_no,
+        TRIM(COALESCE(voucher_type, '')) AS voucher_type,
+        CAST(COALESCE(invoice_total, 0) AS FLOAT64) AS inv
+      FROM `{VIEW_FQN}`
+      WHERE invoice_date BETWEEN DATE '2026-04-01' AND DATE '2027-03-31'
+        AND UPPER(TRIM(COALESCE(lead_source, ''))) NOT IN ('AMAZON', 'FLIPKART', 'FLIPKART OLD BATTERY')
+        AND LOWER(COALESCE(voucher_type, '')) NOT LIKE '%inter branch%'
+        AND LOWER(COALESCE(voucher_type, '')) NOT LIKE '%intra branch%'
+        AND LOWER(COALESCE(category_segment, '')) NOT LIKE 'inter%'
+        AND LOWER(COALESCE(category_segment, '')) NOT LIKE '%claim%'
+        AND LOWER(COALESCE(voucher_type, '')) NOT LIKE '%jrnl%'
+    ),
+    classified AS (
+      SELECT
+        month_key, city, seg, prod,
+        CASE
+          WHEN seg = 'Store' THEN 'Store'
+          WHEN seg = 'B2C' AND prod = 'Tyre' AND veh = '2W' THEN 'B2C 2W Tyre'
+          WHEN seg = 'B2C' AND prod = 'Tyre' THEN 'B2C PCR Tyre'
+          WHEN seg = 'B2C' AND prod = 'Battery' AND veh = '2W' THEN 'B2C 2W Battery'
+          WHEN seg = 'B2C' AND prod = 'Battery' THEN 'B2C PCR Battery'
+          WHEN seg = 'B2C' AND prod = 'Alloy' THEN 'B2C Alloys'
+          WHEN seg = 'B2C' AND prod = 'Old Tyre' THEN 'B2C OLD Tyre'
+          WHEN seg = 'B2C' AND prod = 'Old Battery' THEN 'B2C OLD Battery'
+          WHEN seg = 'B2B' AND prod = 'Tyre' AND veh = '2W' THEN 'B2B 2W Tyre'
+          WHEN seg = 'B2B' AND prod = 'Tyre' THEN 'B2B PCR Tyre'
+          WHEN seg = 'B2B' AND prod = 'Battery' AND veh = '2W' THEN 'B2B 2W Battery'
+          WHEN seg = 'B2B' AND prod = 'Battery' THEN 'B2B PCR Battery'
+          WHEN seg = 'B2B' AND prod = 'Old Battery' THEN 'B2B OLD Battery'
+          ELSE 'Others'
+        END AS subline,
+        voucher_type, ff_voucher_no, inv
+      FROM base
+    )
+    SELECT
+      month_key, city, seg, prod, subline,
+      ROUND(SUM(inv), 2) AS gmv,
+      COUNT(DISTINCT CONCAT(voucher_type, '||', COALESCE(ff_voucher_no, ''))) AS orders
+    FROM classified
+    GROUP BY 1, 2, 3, 4, 5
+    ORDER BY 1, 2, 3, 5
+    """
+    nonmp_act_rows = run_bq_query(sql_nonmp_act, max_rows=20000)
+
+    # Also pull distinct Pan-India / City B2C & Store Orders (to avoid double counting vouchers across products)
+    sql_orders_rollup = f"""
+    WITH base AS (
+      SELECT
+        FORMAT_DATE('%Y-%m', invoice_date) AS month_key,
+        CASE
+          WHEN TRIM(city) = 'Bangalore Store' THEN 'Bangalore'
+          WHEN TRIM(city) IN ('Bangalore', 'Hyderabad', 'Chennai', 'Mumbai', 'Pune', 'Delhi') THEN TRIM(city)
+          ELSE 'Rest of India'
+        END AS city,
+        IF(UPPER(TRIM(COALESCE(lead_source, ''))) IN ('AMAZON', 'FLIPKART', 'FLIPKART OLD BATTERY'), 'Marketplace', 'Non-Marketplace') AS ch_grp,
+        CASE
+          WHEN TRIM(city) = 'Bangalore Store' THEN 'Store'
+          WHEN UPPER(TRIM(COALESCE(category_segment,''))) = 'B2B' THEN 'B2B'
+          WHEN UPPER(TRIM(COALESCE(category_segment,''))) = 'B2C' THEN 'B2C'
+          ELSE 'Other'
+        END AS seg,
+        LAST_VALUE(NULLIF(TRIM(COALESCE(voucher_no, '')), '') IGNORE NULLS) OVER (
+          PARTITION BY data_source, FORMAT_DATE('%Y-%m', invoice_date)
+          ORDER BY s_no
+          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS ff_voucher_no,
+        TRIM(COALESCE(voucher_type, '')) AS voucher_type
+      FROM `{VIEW_FQN}`
+      WHERE invoice_date BETWEEN DATE '2026-04-01' AND DATE '2027-03-31'
+        AND LOWER(COALESCE(voucher_type, '')) NOT LIKE '%inter branch%'
+        AND LOWER(COALESCE(voucher_type, '')) NOT LIKE '%intra branch%'
+        AND LOWER(COALESCE(category_segment, '')) NOT LIKE 'inter%'
+        AND LOWER(COALESCE(category_segment, '')) NOT LIKE '%claim%'
+        AND LOWER(COALESCE(voucher_type, '')) NOT LIKE '%jrnl%'
+        AND LOWER(COALESCE(voucher_type, '')) NOT LIKE '%credit note%'
+    )
+    SELECT
+      month_key, city, ch_grp, seg,
+      COUNT(DISTINCT CONCAT(voucher_type, '||', COALESCE(ff_voucher_no, ''))) AS orders
+    FROM base
+    GROUP BY 1, 2, 3, 4
+    """
+    orders_rollup_rows = run_bq_query(sql_orders_rollup, max_rows=5000)
+
+    aop_path = os.path.join(ASSETS_DIR, "aop_fy27.json")
+    with open(aop_path, "r", encoding="utf-8") as f:
+        aop_cfg = json.load(f)
+
+    mp_ytd = sum(float(r["gmv"]) for r in mp_act_rows)
+    nonmp_ytd = sum(float(r["gmv"]) for r in nonmp_act_rows)
+    print(f"  FY27 YTD Actuals thru {max_date_str} -> Marketplace: ₹{mp_ytd:,.0f} ({len(mp_act_rows)} rows) | Non-Marketplace: ₹{nonmp_ytd:,.0f} ({len(nonmp_act_rows)} rows)")
+
+    aop_payload = {
+        "dataThrough": max_date_str,
+        "dataThroughDisp": max_date_disp,
+        "syncedAt": synced_at,
+        "source": f"BigQuery · {VIEW_FQN}",
+        "aop": aop_cfg,
+        "mpActuals": [
+            [r["month_key"], r["city"], r["platform"], round(float(r["gmv"]), 2), int(r["orders"])]
+            for r in mp_act_rows
+        ],
+        "nonMpActuals": [
+            [r["month_key"], r["city"], r["seg"], r["prod"], r["subline"], round(float(r["gmv"]), 2), int(r["orders"])]
+            for r in nonmp_act_rows
+        ],
+        "orderCounts": [
+            [r["month_key"], r["city"], r["ch_grp"], r["seg"], int(r["orders"])]
+            for r in orders_rollup_rows
+        ]
+    }
+    aop_payload_json = json.dumps(aop_payload, separators=(",", ":"), ensure_ascii=False)
+    print(f"  AOP dashboard payload size: {len(aop_payload_json)/1024:.1f} KB")
+
     with open(os.path.join(ASSETS_DIR, "leaflet.css"), "r", encoding="utf-8") as f:
         leaflet_css = f.read()
     with open(os.path.join(ASSETS_DIR, "leaflet.js"), "r", encoding="utf-8") as f:
@@ -514,6 +696,7 @@ def main():
         .replace("__LEAFLET_HEAT_JS__", leaflet_heat_js)
         .replace("__GOOGLE_MUTANT_JS__", google_mutant_js)
         .replace("__PAYLOAD_JSON__", payload_json)
+        .replace("__AOP_PAYLOAD_JSON__", aop_payload_json)
     )
 
     with open(OUT_INDEX, "w", encoding="utf-8") as f:

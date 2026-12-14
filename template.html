@@ -521,6 +521,208 @@ body.left-collapsed .legend-box { left: 12px; }
 @media (max-width: 430px) {
   .legend-box { display: none; }
 }
+
+/* === Unified App View Switcher === */
+.app-switcher {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: var(--bg-elevated); padding: 3px; border-radius: 8px;
+  border: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.app-tab {
+  background: transparent; color: var(--text-secondary); border: none;
+  border-radius: 6px; padding: 4px 10px; font-size: 11.5px; font-weight: 700;
+  cursor: pointer; white-space: nowrap; transition: all 0.14s ease;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.app-tab:hover { color: var(--text-primary); }
+.app-tab.active {
+  background: var(--bg-panel-solid); color: var(--accent-amber);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.14);
+}
+body.view-aop { overflow: auto; background: #f8fafc; }
+body.view-aop #map,
+body.view-aop .topbar,
+body.view-aop .panel,
+body.view-aop .legend-box,
+body.view-aop .timeline-dock,
+body.view-aop .drawer-backdrop { display: none !important; }
+
+/* === Plan vs Actual (FY27 AOP) Executive Dashboard === */
+#aopView {
+  display: none; min-height: 100vh; min-height: 100dvh;
+  background: #f8fafc; color: var(--text-primary);
+  padding-bottom: max(40px, env(safe-area-inset-bottom));
+}
+body.view-aop #aopView { display: block; }
+
+.aop-header {
+  position: sticky; top: 0; z-index: 300;
+  background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 10px 18px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.aop-h-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.aop-h-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.aop-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+  border-radius: 99px; padding: 4px 10px; font-size: 11px; color: var(--text-secondary); font-weight: 600;
+}
+
+.aop-container { max-width: 1440px; margin: 0 auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 16px; }
+
+.aop-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  background: #ffffff; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg);
+  padding: 10px 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+.channel-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ch-tab {
+  background: var(--bg-elevated); color: var(--text-secondary);
+  border: 1px solid var(--border-subtle); border-radius: 9px;
+  padding: 7px 13px; font-size: 12px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 7px; transition: all 0.14s ease;
+}
+.ch-tab:hover { background: var(--bg-hover); color: var(--text-primary); }
+.ch-tab.active {
+  background: #0f172a; color: #ffffff; border-color: #0f172a;
+}
+.ch-tab .ach-tag {
+  font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.ch-tab:not(.active) .ach-tag { background: #ffffff; color: var(--text-primary); }
+
+.aop-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.aop-select {
+  background: var(--bg-elevated); color: var(--text-primary);
+  border: 1px solid var(--border-subtle); border-radius: 7px;
+  padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; outline: none;
+}
+.aop-select:focus { border-color: var(--accent-amber); }
+
+/* KPI Grid */
+.aop-kpis {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;
+}
+.ak-card {
+  background: #ffffff; border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  padding: 13px 15px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.ak-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+.ak-val { font-size: 21px; font-weight: 800; color: var(--text-primary); margin: 4px 0 2px; line-height: 1.15; }
+.ak-sub { font-size: 11px; color: var(--text-secondary); line-height: 1.35; }
+.ak-bar-track { height: 6px; background: var(--bg-elevated); border-radius: 99px; overflow: hidden; margin-top: 7px; }
+.ak-bar-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+
+/* Section Card */
+.aop-card {
+  background: #ffffff; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04); overflow: hidden;
+}
+.aop-card-head {
+  padding: 12px 16px; border-bottom: 1px solid var(--border-subtle);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  background: #fafbfc;
+}
+.aop-card-title { font-size: 13.5px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.01em; }
+.aop-card-sub { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+.subtab-group {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: var(--bg-elevated); padding: 3px; border-radius: 7px; flex-wrap: wrap;
+}
+.subtab-btn {
+  background: transparent; color: var(--text-secondary); border: none;
+  border-radius: 5px; padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.subtab-btn:hover { color: var(--text-primary); }
+.subtab-btn.active { background: #ffffff; color: #0f172a; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
+
+/* Chart Wrapper */
+.chart-wrap { padding: 14px 16px 10px; position: relative; }
+.chart-legend { display: flex; align-items: center; gap: 14px; font-size: 11px; color: var(--text-secondary); margin-bottom: 8px; flex-wrap: wrap; }
+.chart-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.cl-dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+.cl-line { width: 14px; height: 2.5px; border-radius: 2px; display: inline-block; }
+.aop-chart-svg { width: 100%; height: 235px; display: block; overflow: visible; }
+.chart-tooltip {
+  position: fixed; z-index: 950; pointer-events: none; display: none;
+  background: #0f172a; color: #f8fafc; border-radius: 8px; padding: 8px 11px;
+  font-size: 11.5px; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.28); min-width: 185px;
+}
+
+/* Financial Report Tables */
+.tbl-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.fin-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.fin-table th {
+  background: #0f172a; color: #f1f5f9; font-weight: 700; font-size: 10.5px;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  padding: 9px 10px; text-align: right; white-space: nowrap;
+  border-bottom: 1px solid #1e293b;
+}
+.fin-table th:first-child { text-align: left; position: sticky; left: 0; z-index: 3; background: #0f172a; }
+.fin-table th.grp-head { background: #1e293b; text-align: center; border-left: 1px solid #334155; }
+.fin-table td {
+  padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap; color: var(--text-primary);
+}
+.fin-table td:first-child {
+  text-align: left; font-weight: 600; position: sticky; left: 0; z-index: 2;
+  background: #ffffff; border-right: 1px solid var(--border-subtle);
+}
+.fin-table tbody tr:hover td { background: #f8fafc; }
+.fin-table tbody tr:hover td:first-child { background: #f1f5f9; }
+.fin-table tr.row-total td {
+  background: #f1f5f9 !important; font-weight: 800; border-top: 1.5px solid #cbd5e1; border-bottom: 1.5px solid #cbd5e1;
+}
+.fin-table tr.row-total td:first-child { background: #e2e8f0 !important; }
+.fin-table tr.row-fy td { background: #fffbeb !important; font-weight: 800; }
+.fin-table tr.row-fy td:first-child { background: #fef3c7 !important; }
+.fin-table tr.row-highlight td { background: rgba(217, 119, 6, 0.08) !important; }
+.fin-table tr.row-future td { color: var(--text-muted); }
+
+/* Traffic-Light Achievement & Variance Styling */
+.ach-pill {
+  display: inline-block; padding: 2px 7px; border-radius: 99px;
+  font-weight: 700; font-size: 11px; min-width: 52px; text-align: center;
+}
+.ach-hi  { background: #dcfce7; color: #166534; }
+.ach-mid { background: #fef3c7; color: #92400e; }
+.ach-lo  { background: #fee2e2; color: #991b1b; }
+.ach-na  { background: #f1f5f9; color: #64748b; font-weight: 500; }
+.cell-hi  { background: #dcfce7 !important; color: #166534 !important; font-weight: 700; }
+.cell-mid { background: #fef9c3 !important; color: #854d0e !important; font-weight: 700; }
+.cell-lo  { background: #fee2e2 !important; color: #991b1b !important; font-weight: 700; }
+.gap-pos { color: #15803d; font-weight: 600; }
+.gap-neg { color: #dc2626; font-weight: 600; }
+.mtd-tag {
+  display: inline-block; padding: 1px 5px; border-radius: 4px;
+  font-size: 9.5px; font-weight: 700; background: #fef3c7; color: #b45309; margin-left: 4px;
+}
+
+.aop-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.aop-footnote {
+  font-size: 11px; color: var(--text-muted); line-height: 1.55;
+  padding: 10px 14px; background: #ffffff; border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+}
+
+@media (max-width: 1100px) {
+  .aop-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .aop-two-col { grid-template-columns: 1fr; }
+}
+@media (max-width: 767px) {
+  .aop-header { padding: 8px 10px; gap: 8px; }
+  .aop-container { padding: 10px; gap: 12px; }
+  .aop-toolbar { padding: 8px 10px; }
+  .aop-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ak-card { padding: 10px 11px; }
+  .ak-val { font-size: 17px; }
+  .ch-tab { padding: 6px 9px; font-size: 11.5px; }
+  .aop-chart-svg { height: 195px; }
+  .fin-table th, .fin-table td { padding: 7px 7px; font-size: 11px; }
+}
 </style>
 </head>
 <body class="theme-light">
@@ -579,6 +781,10 @@ body.left-collapsed .legend-box { left: 12px; }
       <span class="quality-dot"></span><span id="qualityPct">98.7%</span>
     </button>
     <button class="icon-btn" id="btnBqInfo" title="BigQuery Sync & Data Freshness">⚡ BQ</button>
+    <div class="app-switcher" role="tablist" aria-label="Dashboard View">
+      <button class="app-tab active" data-appview="heatmap" role="tab" aria-selected="true">🗺️ <span class="btn-label-hide-xs">Heatmap</span></button>
+      <button class="app-tab" data-appview="aop" role="tab" aria-selected="false">📊 Plan vs Actual</button>
+    </div>
     <button class="icon-btn" id="btnToggleRight" aria-label="Toggle Insights Panel"><span class="btn-label-hide-xs">Insights </span>▤</button>
   </div>
 </header>
@@ -817,6 +1023,141 @@ body.left-collapsed .legend-box { left: 12px; }
   </div>
 </div>
 
+<!-- === Plan vs Actual (FY27 AOP) Executive Dashboard View === -->
+<section id="aopView" aria-label="FY27 Plan vs Actual Dashboard">
+  <header class="aop-header">
+    <div class="aop-h-left">
+      <div class="brand-mark" aria-hidden="true">PA</div>
+      <div>
+        <div class="brand-title">Plan vs Actual — FY 27 AOP Dashboard</div>
+        <div class="brand-sub" id="aopSub">Non-Marketplace &amp; Marketplace · Post-Tax GMV (₹) · BigQuery vw_sales_complete</div>
+      </div>
+      <div class="app-switcher" role="tablist" aria-label="Dashboard View">
+        <button class="app-tab" data-appview="heatmap" role="tab" aria-selected="false">🗺️ Heatmap</button>
+        <button class="app-tab active" data-appview="aop" role="tab" aria-selected="true">📊 Plan vs Actual</button>
+      </div>
+    </div>
+    <div class="aop-h-right">
+      <span class="aop-badge" id="aopFreshness"><span class="quality-dot"></span> Data thru —</span>
+      <button class="icon-btn" id="btnAopExport">↓ Export CSV</button>
+      <button class="icon-btn" id="btnAopBqInfo">⚡ BQ Sync</button>
+    </div>
+  </header>
+
+  <main class="aop-container">
+    <!-- Channel Lens & Global Filters -->
+    <div class="aop-toolbar">
+      <div class="channel-tabs" id="aopChannelTabs" role="tablist" aria-label="Channel Lens">
+        <button class="ch-tab active" data-ch="combined">Pan-India Combined <span class="ach-tag num" id="chAchCombined">—</span></button>
+        <button class="ch-tab" data-ch="nonmp">Non-Marketplace <span class="ach-tag num" id="chAchNonmp">—</span></button>
+        <button class="ch-tab" data-ch="mp">Marketplace <span class="ach-tag num" id="chAchMp">—</span></button>
+      </div>
+      <div class="aop-filters">
+        <select id="aopPeriodSel" class="aop-select" aria-label="Select Period">
+          <option value="YTD" selected>FY27 YTD (to date)</option>
+          <option value="MTD">Current Month (MTD)</option>
+          <option value="FY">FY27 Full Year</option>
+          <option value="Q1">Q1 (Apr–Jun 26)</option>
+          <option value="Q2">Q2 (Jul–Sep 26)</option>
+          <option value="Q3">Q3 (Oct–Dec 26)</option>
+          <option value="Q4">Q4 (Jan–Mar 27)</option>
+        </select>
+        <select id="aopCitySel" class="aop-select" aria-label="Filter City">
+          <option value="ALL" selected>All Cities (Pan India)</option>
+        </select>
+        <div class="subtab-group" id="aopFmtGroup" role="group" aria-label="Currency Format">
+          <button class="subtab-btn active" data-fmt="compact">₹ Cr / L</button>
+          <button class="subtab-btn" data-fmt="full">Full ₹</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="aop-kpis" id="aopKpis"></div>
+
+    <!-- Monthly Trend Chart -->
+    <div class="aop-card">
+      <div class="aop-card-head">
+        <div>
+          <div class="aop-card-title" id="aopChartTitle">Monthly Actual GMV vs AOP (FY27)</div>
+          <div class="aop-card-sub" id="aopChartSub">Click any month bar to focus KPIs &amp; segment cuts on that month</div>
+        </div>
+        <div class="chart-legend">
+          <span><span class="cl-dot" style="background:#16a34a"></span>≥100% AOP</span>
+          <span><span class="cl-dot" style="background:#d97706"></span>80–99%</span>
+          <span><span class="cl-dot" style="background:#dc2626"></span>&lt;80%</span>
+          <span><span class="cl-line" style="background:#0f172a"></span>AOP to Date</span>
+          <span><span class="cl-line" style="border-top:2px dashed #94a3b8;height:0"></span>Full-Month AOP</span>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <svg class="aop-chart-svg" id="aopChartSvg"></svg>
+      </div>
+    </div>
+
+    <!-- Section A: Pan-India Month-on-Month -->
+    <div class="aop-card">
+      <div class="aop-card-head">
+        <div>
+          <div class="aop-card-title" id="secATitle">Section A · Month-on-Month GMV vs AOP</div>
+          <div class="aop-card-sub" id="secASub">Post-tax GMV (₹), net of credit notes · Active month AOP pro-rated by elapsed days</div>
+        </div>
+      </div>
+      <div class="tbl-scroll" id="secATableWrap"></div>
+    </div>
+
+    <!-- Section B: City-Wise Monthly Matrix -->
+    <div class="aop-card">
+      <div class="aop-card-head">
+        <div>
+          <div class="aop-card-title" id="secBTitle">Section B · City-Wise Monthly Performance</div>
+          <div class="aop-card-sub">Switch metric view or stack all three tables just like the Google Sheet report</div>
+        </div>
+        <div class="subtab-group" id="secBModeGroup">
+          <button class="subtab-btn active" data-bmode="ach">Achievement %</button>
+          <button class="subtab-btn" data-bmode="actual">Actual GMV</button>
+          <button class="subtab-btn" data-bmode="aop">AOP to Date</button>
+          <button class="subtab-btn" data-bmode="gap">Gap vs AOP</button>
+          <button class="subtab-btn" data-bmode="all">All Stacked</button>
+        </div>
+      </div>
+      <div id="secBTablesWrap"></div>
+    </div>
+
+    <!-- Section C: Quarterly City-Wise Rollup -->
+    <div class="aop-card">
+      <div class="aop-card-head">
+        <div>
+          <div class="aop-card-title">Section C · Quarterly City-Wise Rollup (Q1–Q4 FY27)</div>
+          <div class="aop-card-sub">AOP to date, Actual GMV, and Achievement % per quarter by city</div>
+        </div>
+      </div>
+      <div class="tbl-scroll" id="secCTableWrap"></div>
+    </div>
+
+    <!-- Section D: Segment, Product & Orders Deep Cuts -->
+    <div class="aop-card" id="secDCard">
+      <div class="aop-card-head">
+        <div>
+          <div class="aop-card-title" id="secDTitle">Section D · Segment, Product &amp; Orders Breakdown vs AOP</div>
+          <div class="aop-card-sub" id="secDSub">Exact AOP cuts (Marketplace GMV deducted from B2C PCR Tyre for Non-Marketplace)</div>
+        </div>
+        <div class="subtab-group" id="secDModeGroup">
+          <button class="subtab-btn active" data-dmode="sublines">AOP Line Detail</button>
+          <button class="subtab-btn" data-dmode="product">City × Product</button>
+          <button class="subtab-btn" data-dmode="b2cb2b">B2C &amp; B2B City Cuts</button>
+          <button class="subtab-btn" data-dmode="orders">B2C Orders vs AOP</button>
+        </div>
+      </div>
+      <div id="secDTablesWrap"></div>
+    </div>
+
+    <!-- Accounting Methodology Footnote -->
+    <div class="aop-footnote" id="aopFootnote"></div>
+  </main>
+</section>
+<div class="chart-tooltip" id="aopChartTip"></div>
+
 <script>
 /* === Inline Leaflet 1.9.4 + Leaflet.heat + Leaflet.GoogleMutant === */
 __LEAFLET_JS__
@@ -826,8 +1167,9 @@ __GOOGLE_MUTANT_JS__
 <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDfH-Pc15rxVDmCJEb3G-rDLGse1PEDsF0" async defer onload="window.__onGmapsLoad && window.__onGmapsLoad()" onerror="window.__onGmapsFail && window.__onGmapsFail()"></script>
 
 <script>
-/* === Embedded BigQuery Order-Level Geocoded Dataset === */
+/* === Embedded BigQuery Order-Level Geocoded Dataset + FY27 Plan vs Actual === */
 const DATA = __PAYLOAD_JSON__;
+const AOP_DATA = __AOP_PAYLOAD_JSON__;
 
 (function() {
   const PALETTES = {
@@ -1943,6 +2285,1012 @@ const DATA = __PAYLOAD_JSON__;
   applyResponsiveDefaults(true);
   buildFilterControls();
   recomputeAndRender();
+
+  // === Top-Level App View Switching (Heatmap <-> Plan vs Actual) ===
+  function setAppView(view) {
+    const isAop = view === 'aop';
+    document.body.classList.toggle('view-aop', isAop);
+    document.querySelectorAll('.app-tab').forEach(b => {
+      const on = b.dataset.appview === view;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    if (window.location.hash !== '#' + view) {
+      try { history.replaceState(null, '', '#' + view); } catch (e) {}
+    }
+    if (isAop) {
+      if (window.__renderAopDashboard) window.__renderAopDashboard();
+    } else {
+      setTimeout(() => map.invalidateSize(), 120);
+    }
+  }
+  document.querySelectorAll('.app-tab').forEach(b => {
+    b.addEventListener('click', () => setAppView(b.dataset.appview));
+  });
+  if (window.location.hash === '#aop') setAppView('aop');
+})();
+
+/* =========================================================================
+   PLAN VS ACTUAL (FY27 AOP) EXECUTIVE DASHBOARD ENGINE
+   ========================================================================= */
+(function() {
+  if (!window.AOP_DATA && typeof AOP_DATA === 'undefined') return;
+  const A = AOP_DATA;
+  const CFG = A.aop;
+  const MKEYS = CFG.monthKeys;     // ['2026-04', ..., '2027-03']
+  const MLBLS = CFG.monthLabels;   // ['Apr-26', ..., 'Mar-27']
+  const CITIES = CFG.cities;       // ['Bangalore','Hyderabad','Chennai','Mumbai','Pune','Delhi','Rest of India']
+  const DATA_THROUGH = A.dataThrough; // 'YYYY-MM-DD'
+  const CUR_YM = DATA_THROUGH.slice(0, 7);
+  const dtParts = DATA_THROUGH.split('-').map(Number);
+  const CUR_DAY = dtParts[2];
+  const CUR_MONTH_DAYS = new Date(dtParts[0], dtParts[1], 0).getDate();
+  const MTD_FACTOR = CUR_DAY / CUR_MONTH_DAYS;
+
+  const QUARTERS = [
+    { id: 'Q1', label: 'Q1 (Apr–Jun)', idxs: [0, 1, 2] },
+    { id: 'Q2', label: 'Q2 (Jul–Sep)', idxs: [3, 4, 5] },
+    { id: 'Q3', label: 'Q3 (Oct–Dec)', idxs: [6, 7, 8] },
+    { id: 'Q4', label: 'Q4 (Jan–Mar)', idxs: [9, 10, 11] }
+  ];
+
+  const aopState = {
+    channel: 'combined', // 'combined' | 'nonmp' | 'mp'
+    period: 'YTD',       // 'YTD' | 'MTD' | 'FY' | 'Q1'..'Q4' | '2026-04'..
+    city: 'ALL',
+    fmt: 'compact',      // 'compact' | 'full'
+    bMode: 'ach',        // 'ach' | 'actual' | 'aop' | 'gap' | 'all'
+    dMode: 'sublines'    // 'sublines' | 'product' | 'b2cb2b' | 'orders'
+  };
+
+  function proRateFactor(mk) {
+    if (mk < CUR_YM) return 1;
+    if (mk === CUR_YM) return MTD_FACTOR;
+    return 0;
+  }
+  function isFuture(mk) { return mk > CUR_YM; }
+
+  // Indian currency formatting
+  function fmtRupeeFull(n) {
+    if (n === null || n === undefined || isNaN(n)) return '—';
+    const neg = n < 0;
+    const s = String(Math.round(Math.abs(n)));
+    const last3 = s.slice(-3), rest = s.slice(0, -3);
+    const body = rest ? rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + last3 : last3;
+    return (neg ? '-₹' : '₹') + body;
+  }
+  function fmtRupeeCompact(n) {
+    if (n === null || n === undefined || isNaN(n)) return '—';
+    const neg = n < 0 ? '-' : '';
+    const a = Math.abs(n);
+    if (a >= 1e7) return neg + '₹' + (a / 1e7).toFixed(2) + ' Cr';
+    if (a >= 1e5) return neg + '₹' + (a / 1e5).toFixed(2) + ' L';
+    if (a >= 1e3) return neg + '₹' + (a / 1e3).toFixed(1) + 'K';
+    return neg + '₹' + Math.round(a);
+  }
+  function fmtVal(n) { return aopState.fmt === 'full' ? fmtRupeeFull(n) : fmtRupeeCompact(n); }
+  function fmtGap(n) {
+    if (n === null || n === undefined || isNaN(n)) return '—';
+    const s = fmtVal(Math.abs(n));
+    return n >= 0 ? '+' + s : '-' + s;
+  }
+  function fmtInt(n) { return Math.round(n || 0).toLocaleString('en-IN'); }
+  function fmtPct(num, den) {
+    if (den <= 0 || num === null || num === undefined) return null;
+    return (num / den) * 100;
+  }
+  function achPillHtml(pct) {
+    if (pct === null || isNaN(pct)) return '<span class="ach-pill ach-na">—</span>';
+    const cls = pct >= 100 ? 'ach-hi' : pct >= 80 ? 'ach-mid' : 'ach-lo';
+    return `<span class="ach-pill ${cls}">${pct.toFixed(1)}%</span>`;
+  }
+  function achCellCls(pct) {
+    if (pct === null || isNaN(pct)) return '';
+    return pct >= 100 ? 'cell-hi' : pct >= 80 ? 'cell-mid' : 'cell-lo';
+  }
+  function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+  // === Pre-index AOP & Actuals into fast lookup matrices ===
+  // Maps: [city][mIdx] for MP, Non-MP, Combined
+  const mpAop = {}, nonmpAop = {}, combAop = {};
+  const mpAct = {}, nonmpAct = {}, combAct = {};
+  const mpPlat = { Amazon: new Float64Array(12), Flipkart: new Float64Array(12) };
+  const mpPlatCity = {}; // city -> { Amazon: Float64Array(12), Flipkart: Float64Array(12), vouchers: Float64Array(12) }
+  const nonmpSegAct = { B2C: new Float64Array(12), B2B: new Float64Array(12), Store: new Float64Array(12), OldOthers: new Float64Array(12) };
+
+  // Subline maps: key = city + '|' + subline -> Float64Array(12)
+  const subAop = new Map();
+  const subAct = new Map();
+  const subOrdersAop = new Map();
+  const subOrdersAct = new Map();
+  const allSublines = [];
+  const subMeta = new Map(); // subline -> { seg, prod }
+
+  function addArr(map, key, mIdx, val) {
+    let arr = map.get(key);
+    if (!arr) { arr = new Float64Array(12); map.set(key, arr); }
+    arr[mIdx] += val;
+  }
+
+  CITIES.forEach(c => {
+    mpAop[c] = new Float64Array(12);
+    nonmpAop[c] = new Float64Array(12);
+    combAop[c] = new Float64Array(12);
+    mpAct[c] = new Float64Array(12);
+    nonmpAct[c] = new Float64Array(12);
+    combAct[c] = new Float64Array(12);
+    mpPlatCity[c] = { Amazon: new Float64Array(12), Flipkart: new Float64Array(12), vouchers: new Float64Array(12) };
+  });
+
+  // Load Marketplace AOP
+  CFG.marketplaceGmv.forEach(item => {
+    const c = item.city;
+    for (let i = 0; i < 12; i++) {
+      mpAop[c][i] += item.months[i];
+      combAop[c][i] += item.months[i];
+    }
+  });
+  // Load Non-Marketplace AOP (already has MP deducted from B2C PCR Tyre!)
+  CFG.nonMarketplaceGmv.forEach(item => {
+    const c = item.city;
+    if (!subMeta.has(item.subline)) {
+      subMeta.set(item.subline, { seg: item.segment, prod: item.product });
+      allSublines.push(item.subline);
+    }
+    for (let i = 0; i < 12; i++) {
+      nonmpAop[c][i] += item.months[i];
+      combAop[c][i] += item.months[i];
+      addArr(subAop, c + '|' + item.subline, i, item.months[i]);
+    }
+  });
+  // Load Orders AOP
+  CFG.ordersAop.forEach(item => {
+    for (let i = 0; i < 12; i++) addArr(subOrdersAop, item.city + '|' + item.subline, i, item.months[i]);
+  });
+
+  // Load Marketplace Actuals: [month_key, city, platform, gmv, orders]
+  A.mpActuals.forEach(r => {
+    const mi = MKEYS.indexOf(r[0]); if (mi < 0) return;
+    const c = mpAct[r[1]] ? r[1] : 'Rest of India';
+    const plat = r[2], gmv = r[3], ord = r[4];
+    mpAct[c][mi] += gmv;
+    combAct[c][mi] += gmv;
+    if (mpPlat[plat]) mpPlat[plat][mi] += gmv;
+    if (mpPlatCity[c][plat]) mpPlatCity[c][plat][mi] += gmv;
+    mpPlatCity[c].vouchers[mi] += ord;
+  });
+
+  // Load Non-Marketplace Actuals: [month_key, city, seg, prod, subline, gmv, orders]
+  A.nonMpActuals.forEach(r => {
+    const mi = MKEYS.indexOf(r[0]); if (mi < 0) return;
+    const c = nonmpAct[r[1]] ? r[1] : 'Rest of India';
+    const seg = r[2], prod = r[3], sub = r[4], gmv = r[5], ord = r[6];
+    nonmpAct[c][mi] += gmv;
+    combAct[c][mi] += gmv;
+    if (seg === 'Store') nonmpSegAct.Store[mi] += gmv;
+    else if (prod === 'Old Tyre' || prod === 'Old Battery' || prod === 'Others') nonmpSegAct.OldOthers[mi] += gmv;
+    else if (seg === 'B2B') nonmpSegAct.B2B[mi] += gmv;
+    else nonmpSegAct.B2C[mi] += gmv;
+    addArr(subAct, c + '|' + sub, mi, gmv);
+    addArr(subOrdersAct, c + '|' + sub, mi, ord);
+  });
+
+  function getChannelMatrices(ch) {
+    if (ch === 'mp') return { aop: mpAop, act: mpAct };
+    if (ch === 'nonmp') return { aop: nonmpAop, act: nonmpAct };
+    return { aop: combAop, act: combAct };
+  }
+
+  function getSelectedMonthIndices() {
+    const p = aopState.period;
+    if (p === 'YTD') return MKEYS.map((mk, i) => mk <= CUR_YM ? i : -1).filter(i => i >= 0);
+    if (p === 'MTD') { const i = MKEYS.indexOf(CUR_YM); return i >= 0 ? [i] : [0]; }
+    if (p === 'FY')  return [0,1,2,3,4,5,6,7,8,9,10,11];
+    const q = QUARTERS.find(x => x.id === p);
+    if (q) return q.idxs;
+    const mi = MKEYS.indexOf(p);
+    return mi >= 0 ? [mi] : [0,1,2,3,4,5,6,7,8,9,10,11];
+  }
+
+  function getActiveCities() {
+    return aopState.city === 'ALL' ? CITIES : [aopState.city];
+  }
+
+  function sumRange(mat, cities, idxs, useProRate) {
+    let s = 0;
+    for (const c of cities) {
+      const arr = mat[c];
+      if (!arr) continue;
+      for (const i of idxs) {
+        s += arr[i] * (useProRate ? proRateFactor(MKEYS[i]) : 1);
+      }
+    }
+    return s;
+  }
+
+  // Populate dropdowns
+  (function initControls() {
+    document.getElementById('aopFreshness').innerHTML = `<span class="quality-dot"></span> Data thru ${esc(A.dataThroughDisp)} · Synced ${esc(A.syncedAt)}`;
+    const pSel = document.getElementById('aopPeriodSel');
+    MKEYS.forEach((mk, i) => {
+      const opt = document.createElement('option');
+      opt.value = mk;
+      opt.textContent = MLBLS[i] + (mk === CUR_YM ? ' (MTD)' : '');
+      pSel.appendChild(opt);
+    });
+    const cSel = document.getElementById('aopCitySel');
+    CITIES.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c;
+      opt.textContent = c;
+      cSel.appendChild(opt);
+    });
+
+    document.querySelectorAll('#aopChannelTabs .ch-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aopState.channel = btn.dataset.ch;
+        document.querySelectorAll('#aopChannelTabs .ch-tab').forEach(x => x.classList.toggle('active', x === btn));
+        renderAopDashboard();
+      });
+    });
+    pSel.addEventListener('change', e => { aopState.period = e.target.value; renderAopDashboard(); });
+    cSel.addEventListener('change', e => { aopState.city = e.target.value; renderAopDashboard(); });
+    document.querySelectorAll('#aopFmtGroup .subtab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aopState.fmt = btn.dataset.fmt;
+        document.querySelectorAll('#aopFmtGroup .subtab-btn').forEach(x => x.classList.toggle('active', x === btn));
+        renderAopDashboard();
+      });
+    });
+    document.querySelectorAll('#secBModeGroup .subtab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aopState.bMode = btn.dataset.bmode;
+        document.querySelectorAll('#secBModeGroup .subtab-btn').forEach(x => x.classList.toggle('active', x === btn));
+        renderSectionB();
+      });
+    });
+    document.querySelectorAll('#secDModeGroup .subtab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aopState.dMode = btn.dataset.dmode;
+        document.querySelectorAll('#secDModeGroup .subtab-btn').forEach(x => x.classList.toggle('active', x === btn));
+        renderSectionD();
+      });
+    });
+    document.getElementById('btnAopBqInfo').addEventListener('click', () => {
+      document.getElementById('modalBqInfo').classList.add('open');
+    });
+    document.getElementById('btnAopExport').addEventListener('click', exportAopCsv);
+  })();
+
+  function renderAopDashboard() {
+    // Update YTD Achievement badges on the 3 channel tabs
+    const ytdIdxs = MKEYS.map((mk, i) => mk <= CUR_YM ? i : -1).filter(i => i >= 0);
+    const cities = getActiveCities();
+    [['combined', 'chAchCombined'], ['nonmp', 'chAchNonmp'], ['mp', 'chAchMp']].forEach(([ch, elId]) => {
+      const m = getChannelMatrices(ch);
+      const act = sumRange(m.act, cities, ytdIdxs, false);
+      const aopTD = sumRange(m.aop, cities, ytdIdxs, true);
+      const p = fmtPct(act, aopTD);
+      document.getElementById(elId).textContent = p !== null ? p.toFixed(1) + '%' : '—';
+    });
+
+    renderKpis();
+    renderMonthlyChart();
+    renderSectionA();
+    renderSectionB();
+    renderSectionC();
+    renderSectionD();
+    renderFootnote();
+  }
+
+  function renderKpis() {
+    const m = getChannelMatrices(aopState.channel);
+    const cities = getActiveCities();
+    const idxs = getSelectedMonthIndices();
+    const fullFyIdxs = [0,1,2,3,4,5,6,7,8,9,10,11];
+
+    const act = sumRange(m.act, cities, idxs, false);
+    const aopFull = sumRange(m.aop, cities, idxs, false);
+    const aopTD = sumRange(m.aop, cities, idxs, true);
+    const fyAop = sumRange(m.aop, cities, fullFyIdxs, false);
+    const fyAct = sumRange(m.act, cities, fullFyIdxs, false);
+    const ach = fmtPct(act, aopTD);
+    const gap = act - aopTD;
+
+    const achColor = ach === null ? '#64748b' : ach >= 100 ? '#16a34a' : ach >= 80 ? '#d97706' : '#dc2626';
+    const barW = ach === null ? 0 : Math.min(100, Math.max(2, ach));
+
+    // 5th Card: MTD Run Rate OR Channel Mix
+    let card5Label = 'FY27 Full-Year Progress';
+    let card5Val = fyAop > 0 ? ((fyAct / fyAop) * 100).toFixed(1) + '%' : '—';
+    let card5Sub = `${fmtVal(fyAct)} of ${fmtVal(fyAop)} FY AOP`;
+
+    if (aopState.period === 'MTD' || aopState.period === CUR_YM) {
+      const remDays = Math.max(1, CUR_MONTH_DAYS - CUR_DAY);
+      const curDRR = act / Math.max(1, CUR_DAY);
+      const reqDRR = Math.max(0, aopFull - act) / remDays;
+      card5Label = `MTD Daily Run Rate (${CUR_DAY}/${CUR_MONTH_DAYS}d)`;
+      card5Val = fmtVal(curDRR) + '/d';
+      card5Sub = `Need <strong>${fmtVal(reqDRR)}/d</strong> over ${remDays}d left`;
+    } else if (aopState.channel === 'mp') {
+      let amz = 0, flp = 0;
+      for (const c of cities) for (const i of idxs) { amz += mpPlatCity[c].Amazon[i]; flp += mpPlatCity[c].Flipkart[i]; }
+      const tot = amz + flp || 1;
+      card5Label = 'Platform Split (Actual)';
+      card5Val = `${(amz/tot*100).toFixed(0)}% / ${(flp/tot*100).toFixed(0)}%`;
+      card5Sub = `Amazon ${fmtVal(amz)} · Flipkart ${fmtVal(flp)}`;
+    } else if (aopState.channel === 'combined') {
+      const mpV = sumRange(mpAct, cities, idxs, false);
+      const nmpV = sumRange(nonmpAct, cities, idxs, false);
+      const tot = mpV + nmpV || 1;
+      card5Label = 'Non-MP vs Marketplace Mix';
+      card5Val = `${(nmpV/tot*100).toFixed(0)}% / ${(mpV/tot*100).toFixed(0)}%`;
+      card5Sub = `Non-MP ${fmtVal(nmpV)} · MP ${fmtVal(mpV)}`;
+    }
+
+    const periodText = document.getElementById('aopPeriodSel').selectedOptions[0].textContent;
+    document.getElementById('aopKpis').innerHTML = `
+      <div class="ak-card">
+        <div class="ak-label">Actual GMV (${esc(periodText)})</div>
+        <div class="ak-val num">${fmtVal(act)}</div>
+        <div class="ak-sub">${aopState.city === 'ALL' ? 'Pan India' : esc(aopState.city)} · Post-tax, net of CN</div>
+      </div>
+      <div class="ak-card">
+        <div class="ak-label">AOP to Date</div>
+        <div class="ak-val num">${fmtVal(aopTD)}</div>
+        <div class="ak-sub">Full period AOP: <strong>${fmtVal(aopFull)}</strong></div>
+      </div>
+      <div class="ak-card">
+        <div class="ak-label">Achievement vs AOP</div>
+        <div class="ak-val num" style="color:${achColor}">${ach !== null ? ach.toFixed(1) + '%' : '—'}</div>
+        <div class="ak-bar-track"><div class="ak-bar-fill" style="width:${barW}%;background:${achColor}"></div></div>
+      </div>
+      <div class="ak-card">
+        <div class="ak-label">Gap vs AOP to Date</div>
+        <div class="ak-val num ${gap >= 0 ? 'gap-pos' : 'gap-neg'}">${fmtGap(gap)}</div>
+        <div class="ak-sub">${gap >= 0 ? 'Ahead of pro-rated target' : 'Shortfall vs pro-rated target'}</div>
+      </div>
+      <div class="ak-card">
+        <div class="ak-label">${card5Label}</div>
+        <div class="ak-val num">${card5Val}</div>
+        <div class="ak-sub">${card5Sub}</div>
+      </div>
+    `;
+  }
+
+  function renderMonthlyChart() {
+    const m = getChannelMatrices(aopState.channel);
+    const cities = getActiveCities();
+    const rows = MKEYS.map((mk, i) => {
+      const aopFull = sumRange(m.aop, cities, [i], false);
+      const aopTD = aopFull * proRateFactor(mk);
+      const act = isFuture(mk) ? null : sumRange(m.act, cities, [i], false);
+      const ach = act !== null ? fmtPct(act, aopTD) : null;
+      return { mk, lbl: MLBLS[i], aopFull, aopTD, act, ach, isMtd: mk === CUR_YM };
+    });
+
+    const maxV = Math.max(1, ...rows.flatMap(r => [r.aopFull, r.act || 0])) * 1.14;
+    const W = 1040, H = 225, padL = 62, padR = 16, padT = 18, padB = 30;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const slotW = plotW / 12;
+    const barW = Math.min(40, slotW * 0.56);
+    const yOf = v => padT + plotH - (v / maxV) * plotH;
+
+    // Gridlines
+    let svg = '';
+    for (let g = 0; g <= 4; g++) {
+      const val = (maxV / 4) * g;
+      const y = yOf(val);
+      svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+      svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="10.5">${fmtRupeeCompact(val)}</text>`;
+    }
+
+    // Dashed Full-Month AOP line
+    const fullPts = rows.map((r, i) => `${(padL + i * slotW + slotW / 2).toFixed(1)},${yOf(r.aopFull).toFixed(1)}`).join(' ');
+    svg += `<polyline points="${fullPts}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5,4"/>`;
+
+    // Solid AOP to Date line (up to current month)
+    const tdPts = rows.filter(r => !isFuture(r.mk)).map((r, i) => `${(padL + i * slotW + slotW / 2).toFixed(1)},${yOf(r.aopTD).toFixed(1)}`).join(' ');
+    svg += `<polyline points="${tdPts}" fill="none" stroke="#0f172a" stroke-width="2.4"/>`;
+
+    // Bars + interactive hover rects
+    rows.forEach((r, i) => {
+      const cx = padL + i * slotW + slotW / 2;
+      const bx = cx - barW / 2;
+      if (r.act !== null) {
+        const y = yOf(Math.max(0, r.act));
+        const h = Math.max(2, yOf(0) - y);
+        const col = r.ach === null ? '#0284c7' : r.ach >= 100 ? '#16a34a' : r.ach >= 80 ? '#d97706' : '#dc2626';
+        const selected = aopState.period === r.mk;
+        svg += `<rect x="${bx}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${col}" fill-opacity="${selected ? 1 : 0.82}" stroke="${selected ? '#0f172a' : 'none'}" stroke-width="${selected ? 2 : 0}"/>`;
+        if (r.ach !== null) {
+          svg += `<text x="${cx}" y="${Math.max(12, y - 5)}" text-anchor="middle" fill="${col}" font-size="10" font-weight="700">${r.ach.toFixed(0)}%</text>`;
+        }
+        // AOP-to-date dot
+        svg += `<circle cx="${cx}" cy="${yOf(r.aopTD)}" r="3.5" fill="#0f172a" stroke="#fff" stroke-width="1.2"/>`;
+      } else {
+        svg += `<circle cx="${cx}" cy="${yOf(r.aopFull)}" r="3" fill="#94a3b8"/>`;
+      }
+      svg += `<text x="${cx}" y="${H - 10}" text-anchor="middle" fill="${r.isMtd ? '#b45309' : '#475569'}" font-size="11" font-weight="${r.isMtd ? '700' : '600'}">${r.lbl}${r.isMtd ? '*' : ''}</text>`;
+      svg += `<rect class="chart-hit" data-mi="${i}" x="${padL + i * slotW}" y="${padT}" width="${slotW}" height="${plotH + padB}" fill="transparent" style="cursor:pointer"/>`;
+    });
+
+    const svgEl = document.getElementById('aopChartSvg');
+    svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svgEl.innerHTML = svg;
+
+    const chName = { combined: 'Pan-India Combined', nonmp: 'Non-Marketplace', mp: 'Marketplace' }[aopState.channel];
+    document.getElementById('aopChartTitle').textContent = `${chName} · Monthly Actual GMV vs AOP (${aopState.city === 'ALL' ? 'Pan India' : aopState.city})`;
+
+    const tip = document.getElementById('aopChartTip');
+    svgEl.querySelectorAll('.chart-hit').forEach(el => {
+      const r = rows[Number(el.dataset.mi)];
+      el.addEventListener('mousemove', ev => {
+        const gap = r.act !== null ? r.act - r.aopTD : null;
+        tip.innerHTML = `
+          <div style="font-weight:700;color:#fbbf24;margin-bottom:4px;">${r.lbl}${r.isMtd ? ` (MTD ${CUR_DAY}/${CUR_MONTH_DAYS}d)` : ''}</div>
+          <div>Actual GMV: <strong>${r.act !== null ? fmtVal(r.act) : 'Upcoming'}</strong></div>
+          <div>AOP to Date: <strong>${fmtVal(r.aopTD)}</strong></div>
+          <div>AOP Full Month: <strong>${fmtVal(r.aopFull)}</strong></div>
+          ${r.ach !== null ? `<div>Achievement: <strong>${r.ach.toFixed(1)}%</strong> (${fmtGap(gap)})</div>` : ''}
+        `;
+        tip.style.display = 'block';
+        tip.style.left = Math.min(window.innerWidth - 210, ev.clientX + 14) + 'px';
+        tip.style.top = Math.max(10, ev.clientY - 75) + 'px';
+      });
+      el.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+      el.addEventListener('click', () => {
+        aopState.period = aopState.period === r.mk ? 'YTD' : r.mk;
+        document.getElementById('aopPeriodSel').value = aopState.period;
+        renderAopDashboard();
+      });
+    });
+  }
+
+  // === Section A: Month-on-Month Table ===
+  function renderSectionA() {
+    const ch = aopState.channel;
+    const m = getChannelMatrices(ch);
+    const cities = getActiveCities();
+    const chLabel = { combined: 'Pan-India Combined', nonmp: 'Non-Marketplace', mp: 'Marketplace' }[ch];
+    document.getElementById('secATitle').textContent = `Section A · ${chLabel} — Month on Month (${aopState.city === 'ALL' ? 'Pan India' : aopState.city})`;
+
+    const extraCols = ch === 'mp'
+      ? ['Amazon', 'Flipkart']
+      : ch === 'nonmp'
+        ? ['B2C', 'B2B', 'Store', 'Old & Others']
+        : ['Non-Marketplace', 'Marketplace'];
+
+    // Precompute city-filtered extra splits per month
+    const extraData = MKEYS.map((mk, i) => {
+      if (isFuture(mk)) return extraCols.map(() => null);
+      if (ch === 'mp') {
+        let amz = 0, flp = 0;
+        for (const c of cities) { amz += mpPlatCity[c].Amazon[i]; flp += mpPlatCity[c].Flipkart[i]; }
+        return [amz, flp];
+      }
+      if (ch === 'combined') {
+        return [sumRange(nonmpAct, cities, [i], false), sumRange(mpAct, cities, [i], false)];
+      }
+      // nonmp: compute from subAct for selected cities
+      let b2c = 0, b2b = 0, st = 0, oldO = 0;
+      for (const c of cities) {
+        for (const sub of allSublines) {
+          const arr = subAct.get(c + '|' + sub);
+          if (!arr || !arr[i]) continue;
+          const meta = subMeta.get(sub);
+          if (meta.seg === 'Store') st += arr[i];
+          else if (meta.prod === 'Old Tyre' || meta.prod === 'Old Battery' || meta.prod === 'Others') oldO += arr[i];
+          else if (meta.seg === 'B2B') b2b += arr[i];
+          else b2c += arr[i];
+        }
+      }
+      return [b2c, b2b, st, oldO];
+    });
+
+    let ytdFull = 0, ytdTD = 0, ytdAct = 0, fyFull = 0;
+    const ytdExtra = extraCols.map(() => 0);
+    let prevAct = null;
+
+    const bodyRows = MKEYS.map((mk, i) => {
+      const aopFull = sumRange(m.aop, cities, [i], false);
+      const aopTD = aopFull * proRateFactor(mk);
+      const fut = isFuture(mk);
+      const act = fut ? null : sumRange(m.act, cities, [i], false);
+      const ach = act !== null ? fmtPct(act, aopTD) : null;
+      const gap = act !== null ? act - aopTD : null;
+      let momHtml = '—';
+      if (mk === CUR_YM) momHtml = '<span class="mtd-tag">MTD</span>';
+      else if (act !== null && prevAct !== null && prevAct > 0) {
+        const g = ((act / prevAct) - 1) * 100;
+        momHtml = `<span class="${g >= 0 ? 'gap-pos' : 'gap-neg'}">${g >= 0 ? '+' : ''}${g.toFixed(1)}%</span>`;
+      }
+      if (act !== null) prevAct = act;
+      fyFull += aopFull;
+      if (!fut) {
+        ytdFull += aopFull; ytdTD += aopTD; ytdAct += act;
+        extraData[i].forEach((v, k) => { ytdExtra[k] += v || 0; });
+      }
+      const cls = fut ? 'row-future' : (aopState.period === mk ? 'row-highlight' : '');
+      return `
+        <tr class="${cls}">
+          <td>${MLBLS[i]}${mk === CUR_YM ? '<span class="mtd-tag">MTD</span>' : ''}</td>
+          <td>${fmtVal(aopFull)}</td>
+          <td>${fut ? '—' : fmtVal(aopTD)}</td>
+          <td><strong>${act !== null ? fmtVal(act) : '—'}</strong></td>
+          <td>${achPillHtml(ach)}</td>
+          <td class="${gap === null ? '' : gap >= 0 ? 'gap-pos' : 'gap-neg'}">${gap !== null ? fmtGap(gap) : '—'}</td>
+          ${extraData[i].map(v => `<td>${v !== null ? fmtVal(v) : '—'}</td>`).join('')}
+          <td>${momHtml}</td>
+        </tr>
+      `;
+    }).join('');
+
+    const ytdAch = fmtPct(ytdAct, ytdTD);
+    const ytdGap = ytdAct - ytdTD;
+    const fyAch = fmtPct(ytdAct, fyFull);
+    const fyGap = ytdAct - fyFull;
+
+    document.getElementById('secATableWrap').innerHTML = `
+      <table class="fin-table">
+        <thead>
+          <tr>
+            <th>Month</th><th>AOP (Full Month)</th><th>AOP to Date</th><th>Actual GMV</th>
+            <th>Achievement %</th><th>Gap vs AOP</th>
+            ${extraCols.map(c => `<th>${esc(c)}</th>`).join('')}
+            <th>MoM Growth</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${bodyRows}
+          <tr class="row-total">
+            <td>FY 27 YTD</td>
+            <td>${fmtVal(ytdFull)}</td>
+            <td>${fmtVal(ytdTD)}</td>
+            <td>${fmtVal(ytdAct)}</td>
+            <td>${achPillHtml(ytdAch)}</td>
+            <td class="${ytdGap >= 0 ? 'gap-pos' : 'gap-neg'}">${fmtGap(ytdGap)}</td>
+            ${ytdExtra.map(v => `<td>${fmtVal(v)}</td>`).join('')}
+            <td>—</td>
+          </tr>
+          <tr class="row-fy">
+            <td>FY 27 Full Year</td>
+            <td>${fmtVal(fyFull)}</td>
+            <td>${fmtVal(fyFull)}</td>
+            <td>${fmtVal(ytdAct)}</td>
+            <td>${achPillHtml(fyAch)}</td>
+            <td class="${fyGap >= 0 ? 'gap-pos' : 'gap-neg'}">${fmtGap(fyGap)}</td>
+            ${ytdExtra.map(v => `<td>${fmtVal(v)}</td>`).join('')}
+            <td>—</td>
+          </tr>
+        </tbody>
+      </table>
+    `;
+  }
+
+  // === Section B: City-Wise Monthly Matrix ===
+  function buildCityMatrixHtml(mode, title) {
+    const m = getChannelMatrices(aopState.channel);
+    const ytdIdxs = MKEYS.map((mk, i) => mk <= CUR_YM ? i : -1).filter(i => i >= 0);
+
+    function renderRow(label, cityList, isTotal) {
+      let ytdA = 0, ytdP = 0;
+      const cells = MKEYS.map((mk, i) => {
+        const fut = isFuture(mk);
+        const aopTD = sumRange(m.aop, cityList, [i], true);
+        const act = fut ? null : sumRange(m.act, cityList, [i], false);
+        if (!fut) { ytdA += act; ytdP += aopTD; }
+        if (fut) return `<td style="color:var(--text-muted)">—</td>`;
+        if (mode === 'actual') return `<td>${fmtVal(act)}</td>`;
+        if (mode === 'aop') return `<td>${aopTD ? fmtVal(aopTD) : '—'}</td>`;
+        if (mode === 'gap') {
+          const g = act - aopTD;
+          return `<td class="${g >= 0 ? 'gap-pos' : 'gap-neg'}">${fmtGap(g)}</td>`;
+        }
+        const p = fmtPct(act, aopTD);
+        return `<td class="${achCellCls(p)}">${p !== null ? p.toFixed(1) + '%' : '—'}</td>`;
+      }).join('');
+
+      let ytdCell = '';
+      if (mode === 'actual') ytdCell = `<td><strong>${fmtVal(ytdA)}</strong></td>`;
+      else if (mode === 'aop') ytdCell = `<td><strong>${ytdP ? fmtVal(ytdP) : '—'}</strong></td>`;
+      else if (mode === 'gap') {
+        const g = ytdA - ytdP;
+        ytdCell = `<td class="${g >= 0 ? 'gap-pos' : 'gap-neg'}"><strong>${fmtGap(g)}</strong></td>`;
+      } else {
+        const p = fmtPct(ytdA, ytdP);
+        ytdCell = `<td class="${achCellCls(p)}"><strong>${p !== null ? p.toFixed(1) + '%' : '—'}</strong></td>`;
+      }
+
+      const hi = (!isTotal && aopState.city === label) ? 'row-highlight' : '';
+      return `<tr class="${isTotal ? 'row-total' : hi}"><td>${esc(label)}</td>${cells}${ytdCell}</tr>`;
+    }
+
+    return `
+      ${title ? `<div style="padding:8px 14px;font-size:11.5px;font-weight:800;color:#0f172a;background:#f1f5f9;border-top:1px solid var(--border-subtle);">${title}</div>` : ''}
+      <div class="tbl-scroll">
+        <table class="fin-table">
+          <thead>
+            <tr>
+              <th>City</th>
+              ${MLBLS.map((l, i) => `<th>${l}${MKEYS[i] === CUR_YM ? '*' : ''}</th>`).join('')}
+              <th>YTD</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${CITIES.map(c => renderRow(c, [c], false)).join('')}
+            ${renderRow('Pan India', CITIES, true)}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderSectionB() {
+    const wrap = document.getElementById('secBTablesWrap');
+    if (aopState.bMode === 'all') {
+      wrap.innerHTML =
+        buildCityMatrixHtml('aop', 'B1 · AOP to Date (₹)') +
+        buildCityMatrixHtml('actual', 'B2 · Actual GMV (₹)') +
+        buildCityMatrixHtml('ach', 'B3 · Achievement % (Actual / AOP to Date)');
+    } else {
+      wrap.innerHTML = buildCityMatrixHtml(aopState.bMode, '');
+    }
+  }
+
+  // === Section C: Quarterly City-Wise Rollup ===
+  function renderSectionC() {
+    const m = getChannelMatrices(aopState.channel);
+    function renderQRow(label, cityList, isTotal) {
+      const cells = QUARTERS.map(q => {
+        const allFut = q.idxs.every(i => isFuture(MKEYS[i]));
+        const aopTD = sumRange(m.aop, cityList, q.idxs, true);
+        const act = allFut ? null : sumRange(m.act, cityList, q.idxs, false);
+        const p = act !== null ? fmtPct(act, aopTD) : null;
+        return `
+          <td style="border-left:1px solid var(--border-subtle)">${aopTD ? fmtVal(aopTD) : '—'}</td>
+          <td>${act !== null ? fmtVal(act) : '—'}</td>
+          <td class="${achCellCls(p)}">${p !== null ? p.toFixed(1) + '%' : '—'}</td>
+        `;
+      }).join('');
+      const hi = (!isTotal && aopState.city === label) ? 'row-highlight' : '';
+      return `<tr class="${isTotal ? 'row-total' : hi}"><td>${esc(label)}</td>${cells}</tr>`;
+    }
+
+    document.getElementById('secCTableWrap').innerHTML = `
+      <table class="fin-table">
+        <thead>
+          <tr>
+            <th rowspan="2">City</th>
+            ${QUARTERS.map(q => `<th colspan="3" class="grp-head">${q.label}</th>`).join('')}
+          </tr>
+          <tr>
+            ${QUARTERS.map(() => `<th style="border-left:1px solid #334155">AOP to Date</th><th>Actual</th><th>Ach %</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+          ${CITIES.map(c => renderQRow(c, [c], false)).join('')}
+          ${renderQRow('Pan India', CITIES, true)}
+        </tbody>
+      </table>
+    `;
+  }
+
+  // === Section D: Segment, Product & Orders Deep Cuts ===
+  function renderSectionD() {
+    const wrap = document.getElementById('secDTablesWrap');
+    const idxs = getSelectedMonthIndices();
+    const cities = getActiveCities();
+    const periodText = document.getElementById('aopPeriodSel').selectedOptions[0].textContent;
+    const modeGrp = document.getElementById('secDModeGroup');
+
+    // Special clean view when Marketplace lens is active
+    if (aopState.channel === 'mp') {
+      modeGrp.style.display = 'none';
+      document.getElementById('secDTitle').textContent = `Section D · Marketplace Platform Split by City (${periodText})`;
+      document.getElementById('secDSub').textContent = 'Actual Amazon vs Flipkart GMV & mix vs 50% / 50% AOP split assumption';
+
+      let totAop = 0, totAct = 0, totAmz = 0, totFlp = 0, totV = 0;
+      const rows = CITIES.map(c => {
+        const aopTD = sumRange(mpAop, [c], idxs, true);
+        let amz = 0, flp = 0, v = 0;
+        for (const i of idxs) { amz += mpPlatCity[c].Amazon[i]; flp += mpPlatCity[c].Flipkart[i]; v += mpPlatCity[c].vouchers[i]; }
+        const act = amz + flp;
+        const ach = fmtPct(act, aopTD);
+        const gap = act - aopTD;
+        const amzShare = act > 0 ? (amz / act * 100).toFixed(1) + '%' : '—';
+        const flpShare = act > 0 ? (flp / act * 100).toFixed(1) + '%' : '—';
+        totAop += aopTD; totAct += act; totAmz += amz; totFlp += flp; totV += v;
+        return `
+          <tr class="${aopState.city === c ? 'row-highlight' : ''}">
+            <td>${esc(c)}</td>
+            <td>${aopTD ? fmtVal(aopTD) : '—'}</td>
+            <td><strong>${fmtVal(act)}</strong></td>
+            <td>${achPillHtml(ach)}</td>
+            <td class="${gap >= 0 ? 'gap-pos' : 'gap-neg'}">${fmtGap(gap)}</td>
+            <td>${fmtVal(amz)}</td><td>${amzShare}</td>
+            <td>${fmtVal(flp)}</td><td>${flpShare}</td>
+            <td>${fmtInt(v)}</td>
+          </tr>
+        `;
+      }).join('');
+      const tAch = fmtPct(totAct, totAop);
+      const tGap = totAct - totAop;
+      wrap.innerHTML = `
+        <div class="tbl-scroll">
+          <table class="fin-table">
+            <thead><tr><th>City</th><th>AOP to Date</th><th>Actual GMV</th><th>Ach %</th><th>Gap vs AOP</th><th>Amazon GMV</th><th>Amazon %</th><th>Flipkart GMV</th><th>Flipkart %</th><th>Vouchers</th></tr></thead>
+            <tbody>
+              ${rows}
+              <tr class="row-total">
+                <td>Pan India</td><td>${fmtVal(totAop)}</td><td>${fmtVal(totAct)}</td><td>${achPillHtml(tAch)}</td>
+                <td class="${tGap >= 0 ? 'gap-pos' : 'gap-neg'}">${fmtGap(tGap)}</td>
+                <td>${fmtVal(totAmz)}</td><td>${totAct > 0 ? (totAmz/totAct*100).toFixed(1)+'%' : '—'}</td>
+                <td>${fmtVal(totFlp)}</td><td>${totAct > 0 ? (totFlp/totAct*100).toFixed(1)+'%' : '—'}</td>
+                <td>${fmtInt(totV)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+      return;
+    }
+
+    modeGrp.style.display = 'inline-flex';
+    const isComb = aopState.channel === 'combined';
+    document.getElementById('secDTitle').textContent = `Section D · ${isComb ? 'Combined (Non-MP + MP)' : 'Non-Marketplace'} Cuts vs AOP (${periodText})`;
+
+    function sumSub(map, cityList, sub, usePro) {
+      let s = 0;
+      for (const c of cityList) {
+        const arr = map.get(c + '|' + sub);
+        if (!arr) continue;
+        for (const i of idxs) s += arr[i] * (usePro ? proRateFactor(MKEYS[i]) : 1);
+      }
+      return s;
+    }
+
+    if (aopState.dMode === 'sublines') {
+      document.getElementById('secDSub').textContent = isComb
+        ? 'All AOP lines across Non-Marketplace + Marketplace GMV'
+        : 'Non-Marketplace AOP lines (Marketplace GMV deducted from B2C PCR Tyre)';
+      const orderedSubs = [
+        'B2C PCR Tyre', 'B2C 2W Tyre', 'B2C PCR Battery', 'B2C 2W Battery', 'B2C Alloys', 'B2C OLD Tyre', 'B2C OLD Battery',
+        'B2B PCR Tyre', 'B2B 2W Tyre', 'B2B PCR Battery', 'B2B 2W Battery', 'B2B OLD Battery',
+        'Store', 'Others'
+      ];
+      let tAopF = 0, tAopTD = 0, tAct = 0;
+      let rowsHtml = orderedSubs.map(sub => {
+        const meta = subMeta.get(sub) || { seg: 'Other', prod: 'Others' };
+        const aopF = sumSub(subAop, cities, sub, false);
+        const aopTD = sumSub(subAop, cities, sub, true);
+        const act = sumSub(subAct, cities, sub, false);
+        const ach = fmtPct(act, aopTD);
+        const gap = act - aopTD;
+        tAopF += aopF; tAopTD += aopTD; tAct += act;
+        return `
+          <tr>
+            <td>${esc(sub)} <span class="badge-mini" style="margin-left:4px;">${esc(meta.seg)}</span></td>
+            <td>${fmtVal(aopF)}</td><td>${fmtVal(aopTD)}</td><td><strong>${fmtVal(act)}</strong></td>
+            <td>${achPillHtml(ach)}</td>
+            <td class="${gap >= 0 ? 'gap-pos' : 'gap-neg'}">${fmtGap(gap)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      if (isComb) {
+        const mpF = sumRange(mpAop, cities, idxs, false);
+        const mpTD = sumRange(mpAop, cities, idxs, true);
+        const mpA = sumRange(mpAct, cities, idxs, false);
+        const mpAch = fmtPct(mpA, mpTD);
+        const mpGap = mpA - mpTD;
+        tAopF += mpF; tAopTD += mpTD; tAct += mpA;
+        rowsHtml += `
+          <tr>
+            <td>Marketplace (Amazon + Flipkart) <span class="badge-mini b2b" style="margin-left:4px;">MP</span></td>
+            <td>${fmtVal(mpF)}</td><td>${fmtVal(mpTD)}</td><td><strong>${fmtVal(mpA)}</strong></td>
+            <td>${achPillHtml(mpAch)}</td>
+            <td class="${mpGap >= 0 ? 'gap-pos' : 'gap-neg'}">${fmtGap(mpGap)}</td>
+          </tr>
+        `;
+      }
+      const tAch = fmtPct(tAct, tAopTD);
+      const tGap = tAct - tAopTD;
+      wrap.innerHTML = `
+        <div class="tbl-scroll">
+          <table class="fin-table">
+            <thead><tr><th>AOP Line</th><th>AOP (Period Full)</th><th>AOP to Date</th><th>Actual GMV</th><th>Achievement %</th><th>Gap vs AOP</th></tr></thead>
+            <tbody>
+              ${rowsHtml}
+              <tr class="row-total">
+                <td>Total (${aopState.city === 'ALL' ? 'Pan India' : esc(aopState.city)})</td>
+                <td>${fmtVal(tAopF)}</td><td>${fmtVal(tAopTD)}</td><td>${fmtVal(tAct)}</td>
+                <td>${achPillHtml(tAch)}</td><td class="${tGap >= 0 ? 'gap-pos' : 'gap-neg'}">${fmtGap(tGap)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else if (aopState.dMode === 'product') {
+      document.getElementById('secDSub').textContent = 'City × Product GMV Achievement % & Actuals (mirrors AOP tab Product-wise GMV table)';
+      const prods = ['Tyre', 'Battery', 'Alloy', 'Old Tyre', 'Old Battery', 'Store', 'Others'];
+      function prodVal(cityList, prod, isAct) {
+        let s = 0;
+        for (const sub of allSublines) {
+          if ((subMeta.get(sub) || {}).prod !== prod) continue;
+          s += sumSub(isAct ? subAct : subAop, cityList, sub, !isAct);
+        }
+        if (isComb && prod === 'Tyre') {
+          s += sumRange(isAct ? mpAct : mpAop, cityList, idxs, !isAct);
+        }
+        return s;
+      }
+      function renderProdRow(label, cityList, isTot) {
+        let rA = 0, rP = 0;
+        const cells = prods.map(pr => {
+          const a = prodVal(cityList, pr, true);
+          const p = prodVal(cityList, pr, false);
+          rA += a; rP += p;
+          const pct = fmtPct(a, p);
+          return `<td class="${achCellCls(pct)}" title="Actual ${fmtVal(a)} vs AOP ${fmtVal(p)}">${fmtVal(a)}<div style="font-size:10px;opacity:0.85">${pct !== null ? pct.toFixed(0)+'%' : '—'}</div></td>`;
+        }).join('');
+        const tPct = fmtPct(rA, rP);
+        return `<tr class="${isTot ? 'row-total' : (aopState.city === label ? 'row-highlight' : '')}"><td>${esc(label)}</td>${cells}<td class="${achCellCls(tPct)}"><strong>${fmtVal(rA)}</strong><div style="font-size:10px">${tPct !== null ? tPct.toFixed(1)+'%' : '—'}</div></td></tr>`;
+      }
+      wrap.innerHTML = `
+        <div class="tbl-scroll">
+          <table class="fin-table">
+            <thead><tr><th>City</th>${prods.map(p => `<th>${p}</th>`).join('')}<th>Total</th></tr></thead>
+            <tbody>
+              ${CITIES.map(c => renderProdRow(c, [c], false)).join('')}
+              ${renderProdRow('Pan India', CITIES, true)}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else if (aopState.dMode === 'b2cb2b') {
+      document.getElementById('secDSub').textContent = 'City-wise B2C (Non-MP) & B2B GMV Actual vs AOP to Date (Tyre + Battery)';
+      function segProd(cityList, seg, prod, isAct) {
+        let s = 0;
+        for (const sub of allSublines) {
+          const m = subMeta.get(sub);
+          if (m.seg !== seg) continue;
+          if (prod && m.prod !== prod) continue;
+          if (!prod && (m.prod === 'Old Tyre' || m.prod === 'Old Battery' || m.prod === 'Alloy' || m.prod === 'Others')) continue;
+          s += sumSub(isAct ? subAct : subAop, cityList, sub, !isAct);
+        }
+        if (isComb && seg === 'B2C' && (!prod || prod === 'Tyre')) {
+          s += sumRange(isAct ? mpAct : mpAop, cityList, idxs, !isAct);
+        }
+        return s;
+      }
+      function renderBBRow(label, cityList, isTot) {
+        const c1A = segProd(cityList, 'B2C', 'Tyre', true),    c1P = segProd(cityList, 'B2C', 'Tyre', false);
+        const c2A = segProd(cityList, 'B2C', 'Battery', true), c2P = segProd(cityList, 'B2C', 'Battery', false);
+        const b1A = segProd(cityList, 'B2B', 'Tyre', true),    b1P = segProd(cityList, 'B2B', 'Tyre', false);
+        const b2A = segProd(cityList, 'B2B', 'Battery', true), b2P = segProd(cityList, 'B2B', 'Battery', false);
+        const b2cA = c1A + c2A, b2cP = c1P + c2P;
+        const b2bA = b1A + b2A, b2bP = b1P + b2P;
+        const cell = (a, p) => {
+          const pct = fmtPct(a, p);
+          return `<td class="${achCellCls(pct)}" title="AOP to Date: ${fmtVal(p)}">${fmtVal(a)}<div style="font-size:10px;opacity:0.85">${pct !== null ? pct.toFixed(0)+'%' : '—'}</div></td>`;
+        };
+        return `
+          <tr class="${isTot ? 'row-total' : (aopState.city === label ? 'row-highlight' : '')}">
+            <td>${esc(label)}</td>
+            ${cell(c1A, c1P)}${cell(c2A, c2P)}${cell(b2cA, b2cP)}
+            ${cell(b1A, b1P)}${cell(b2A, b2P)}${cell(b2bA, b2bP)}
+          </tr>
+        `;
+      }
+      wrap.innerHTML = `
+        <div class="tbl-scroll">
+          <table class="fin-table">
+            <thead>
+              <tr>
+                <th rowspan="2">City</th>
+                <th colspan="3" class="grp-head">B2C (Tyre + Battery)</th>
+                <th colspan="3" class="grp-head">B2B (Tyre + Battery)</th>
+              </tr>
+              <tr>
+                <th style="border-left:1px solid #334155">Tyre</th><th>Battery</th><th>Total B2C</th>
+                <th style="border-left:1px solid #334155">Tyre</th><th>Battery</th><th>Total B2B</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${CITIES.map(c => renderBBRow(c, [c], false)).join('')}
+              ${renderBBRow('Pan India', CITIES, true)}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else {
+      // B2C Orders vs AOP (Tyre, Battery, Alloys, Store)
+      document.getElementById('secDSub').textContent = 'City-wise B2C & Store Orders (Unique Vouchers) vs AOP Orders (Note: AOP B2C PCR Tyre Orders includes Marketplace orders)';
+      function ordPair(cityList, subList) {
+        let a = 0, p = 0;
+        for (const sub of subList) {
+          a += sumSub(subOrdersAct, cityList, sub, false);
+          p += sumSub(subOrdersAop, cityList, sub, true);
+        }
+        return [a, p];
+      }
+      function renderOrdRow(label, cityList, isTot) {
+        const [tA, tP] = ordPair(cityList, ['B2C PCR Tyre', 'B2C 2W Tyre']);
+        const [bA, bP] = ordPair(cityList, ['B2C PCR Battery', 'B2C 2W Battery']);
+        const [sA, sP] = ordPair(cityList, ['Store']);
+        let mpOrd = 0;
+        if (isComb) for (const c of cityList) for (const i of idxs) mpOrd += mpPlatCity[c].vouchers[i];
+        const tyreAct = tA + mpOrd;
+        const totA = tyreAct + bA + sA, totP = tP + bP + sP;
+        const cell = (a, p) => {
+          const pct = fmtPct(a, p);
+          return `<td class="${achCellCls(pct)}" title="AOP Orders: ${fmtInt(p)}">${fmtInt(a)} <span style="font-size:10px;opacity:0.8">(${pct !== null ? pct.toFixed(0)+'%' : '—'})</span></td>`;
+        };
+        return `
+          <tr class="${isTot ? 'row-total' : (aopState.city === label ? 'row-highlight' : '')}">
+            <td>${esc(label)}</td>
+            <td>${fmtInt(tP)}</td>${cell(tyreAct, tP)}
+            <td>${fmtInt(bP)}</td>${cell(bA, bP)}
+            <td>${fmtInt(sP)}</td>${cell(sA, sP)}
+            <td>${fmtInt(totP)}</td>${cell(totA, totP)}
+          </tr>
+        `;
+      }
+      wrap.innerHTML = `
+        <div class="tbl-scroll">
+          <table class="fin-table">
+            <thead>
+              <tr>
+                <th>City</th>
+                <th>Tyre AOP</th><th>Tyre Actual</th>
+                <th>Battery AOP</th><th>Battery Actual</th>
+                <th>Store AOP</th><th>Store Actual</th>
+                <th>Total AOP</th><th>Total Actual</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${CITIES.map(c => renderOrdRow(c, [c], false)).join('')}
+              ${renderOrdRow('Pan India', CITIES, true)}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+  }
+
+  function renderFootnote() {
+    document.getElementById('aopFootnote').innerHTML = `
+      <strong>Methodology &amp; Accounting Rules:</strong>
+      Amounts are <strong>Post-Tax GMV (₹)</strong> net of credit notes, sourced from <code>${esc(A.source)}</code> (data through <strong>${esc(A.dataThroughDisp)}</strong>).
+      <strong>Marketplace</strong> = <code>lead_source IN ('AMAZON', 'FLIPKART', 'FLIPKART OLD BATTERY')</code>.
+      <strong>Non-Marketplace</strong> = all other sales excluding <code>Inter-Branch</code>, <code>Intra-Branch</code>, <code>Claim</code>, and <code>Jrnl</code>; <code>Bangalore Store</code> maps to Bangalore → Store; <code>Other City</code> maps to <code>Rest of India</code> (AOP = 0).
+      Per your FY27 AOP sheet, <strong>Marketplace GMV AOP is deducted from B2C PCR Tyre AOP</strong> for the Non-Marketplace view so <em>Non-Marketplace + Marketplace = Exact Pan-India AOP (₹105.17 Cr)</em> with zero double counting.
+      Current month (<strong>${MLBLS[MKEYS.indexOf(CUR_YM)] || CUR_YM}</strong>) AOP to Date is pro-rated at <strong>${CUR_DAY}/${CUR_MONTH_DAYS} days (${(MTD_FACTOR*100).toFixed(1)}%)</strong>.
+    `;
+  }
+
+  function exportAopCsv() {
+    const ch = aopState.channel;
+    const m = getChannelMatrices(ch);
+    const lines = [['Channel', 'Month', 'City', 'AOP_Full_Month_INR', 'AOP_To_Date_INR', 'Actual_GMV_INR', 'Achievement_Pct', 'Gap_vs_AOP_INR'].join(',')];
+    MKEYS.forEach((mk, i) => {
+      CITIES.forEach(c => {
+        const f = m.aop[c][i], td = f * proRateFactor(mk), act = isFuture(mk) ? '' : m.act[c][i];
+        const ach = (act !== '' && td > 0) ? ((act / td) * 100).toFixed(2) : '';
+        const gap = act !== '' ? (act - td).toFixed(2) : '';
+        lines.push([ch, mk, `"${c}"`, f.toFixed(2), td.toFixed(2), act === '' ? '' : act.toFixed(2), ach, gap].join(','));
+      });
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `FY27_Plan_vs_Actual_${ch}_${DATA_THROUGH}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  window.__renderAopDashboard = renderAopDashboard;
+  renderAopDashboard();
 })();
 </script>
 </body>
