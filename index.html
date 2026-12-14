@@ -1071,11 +1071,11 @@ body.left-collapsed .legend-box { left: 12px; }
 .mobile-kpi-inline strong { color: var(--accent-amber); font-weight: 700; }
 
 /* === Responsive Breakpoints === */
-/* Narrow Desktop & Tablet Landscape (<= 1340px) */
-@media (max-width: 1340px) {
+/* Narrow Desktop & Tablet Landscape (<= 1420px) */
+@media (max-width: 1420px) {
   .topbar { flex-wrap: wrap; row-gap: 6px; }
   .topbar-group { max-width: 100%; }
-  .city-jumps { overflow-x: auto; scrollbar-width: none; max-width: calc(100vw - 260px); }
+  .city-jumps { overflow-x: auto; scrollbar-width: none; max-width: calc(100vw - 320px); }
   .city-jumps::-webkit-scrollbar { display: none; }
   .panel { top: 114px; }
 }
@@ -1302,12 +1302,16 @@ body.view-aop #aopView { display: block; }
 .subtab-btn.active { background: #ffffff; color: #0f172a; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
 
 /* Chart Wrapper */
-.chart-wrap { padding: 14px 16px 10px; position: relative; }
+.chart-wrap { padding: 14px 16px 10px; position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .chart-legend { display: flex; align-items: center; gap: 14px; font-size: 11px; color: var(--text-secondary); margin-bottom: 8px; flex-wrap: wrap; }
 .chart-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .cl-dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
 .cl-line { width: 14px; height: 2.5px; border-radius: 2px; display: inline-block; }
-.aop-chart-svg { width: 100%; height: 235px; display: block; overflow: visible; }
+.aop-chart-svg { width: 100%; min-width: 560px; height: 235px; display: block; overflow: visible; }
+.btn-aop-jump {
+  background: #0f172a !important; color: #ffffff !important; border-color: #0f172a !important;
+}
+.btn-aop-jump:hover { background: #1e293b !important; }
 .chart-tooltip {
   position: fixed; z-index: 950; pointer-events: none; display: none;
   background: #0f172a; color: #f8fafc; border-radius: 8px; padding: 8px 11px;
@@ -1442,10 +1446,7 @@ body.view-aop #aopView { display: block; }
       <span class="quality-dot"></span><span id="qualityPct">98.7%</span>
     </button>
     <button class="icon-btn" id="btnBqInfo" title="BigQuery Sync & Data Freshness">⚡ BQ</button>
-    <div class="app-switcher" role="tablist" aria-label="Dashboard View">
-      <button class="app-tab active" data-appview="heatmap" role="tab" aria-selected="true">🗺️ <span class="btn-label-hide-xs">Heatmap</span></button>
-      <button class="app-tab" data-appview="aop" role="tab" aria-selected="false">📊 Plan vs Actual</button>
-    </div>
+    <button class="icon-btn btn-aop-jump app-tab" data-appview="aop" title="Open FY27 Plan vs Actual Dashboard">📊 Plan vs Actual</button>
     <button class="icon-btn" id="btnToggleRight" aria-label="Toggle Insights Panel"><span class="btn-label-hide-xs">Insights </span>▤</button>
   </div>
 </header>
@@ -3092,6 +3093,7 @@ const AOP_DATA = {"dataThrough":"2026-12-13","dataThroughDisp":"13 Dec 2026","sy
   }
 
   function renderMapLayers() {
+    if (document.body.classList.contains('view-aop') || !map.getSize().x || !map.getSize().y) return;
     if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
     bubbleLayer.clearLayers();
 
@@ -3736,15 +3738,11 @@ const AOP_DATA = {"dataThrough":"2026-12-13","dataThroughDisp":"13 Dec 2026","sy
     }
   });
 
-  applyResponsiveDefaults(true);
-  buildFilterControls();
-  recomputeAndRender();
-
   // === Top-Level App View Switching (Heatmap <-> Plan vs Actual) ===
   function setAppView(view) {
     const isAop = view === 'aop';
     document.body.classList.toggle('view-aop', isAop);
-    document.querySelectorAll('.app-tab').forEach(b => {
+    document.querySelectorAll('.app-switcher .app-tab').forEach(b => {
       const on = b.dataset.appview === view;
       b.classList.toggle('active', on);
       b.setAttribute('aria-selected', String(on));
@@ -3755,12 +3753,22 @@ const AOP_DATA = {"dataThrough":"2026-12-13","dataThroughDisp":"13 Dec 2026","sy
     if (isAop) {
       if (window.__renderAopDashboard) window.__renderAopDashboard();
     } else {
-      setTimeout(() => map.invalidateSize(), 120);
+      setTimeout(() => { map.invalidateSize(); renderMapLayers(); }, 80);
     }
   }
   document.querySelectorAll('.app-tab').forEach(b => {
     b.addEventListener('click', () => setAppView(b.dataset.appview));
   });
+  window.addEventListener('hashchange', () => {
+    setAppView(window.location.hash === '#aop' ? 'aop' : 'heatmap');
+  });
+  if (window.location.hash === '#aop') {
+    document.body.classList.add('view-aop');
+  }
+
+  applyResponsiveDefaults(true);
+  buildFilterControls();
+  recomputeAndRender();
   if (window.location.hash === '#aop') setAppView('aop');
 })();
 
@@ -4156,9 +4164,14 @@ const AOP_DATA = {"dataThrough":"2026-12-13","dataThroughDisp":"13 Dec 2026","sy
         const h = Math.max(2, yOf(0) - y);
         const col = r.ach === null ? '#0284c7' : r.ach >= 100 ? '#16a34a' : r.ach >= 80 ? '#d97706' : '#dc2626';
         const selected = aopState.period === r.mk;
-        svg += `<rect x="${bx}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${col}" fill-opacity="${selected ? 1 : 0.82}" stroke="${selected ? '#0f172a' : 'none'}" stroke-width="${selected ? 2 : 0}"/>`;
+        svg += `<rect x="${bx}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${col}" fill-opacity="${selected ? 1 : 0.85}" stroke="${selected ? '#0f172a' : 'none'}" stroke-width="${selected ? 2 : 0}"/>`;
         if (r.ach !== null) {
-          svg += `<text x="${cx}" y="${Math.max(12, y - 5)}" text-anchor="middle" fill="${col}" font-size="10" font-weight="700">${r.ach.toFixed(0)}%</text>`;
+          if (h >= 24) {
+            svg += `<text x="${cx}" y="${y + 14}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">${r.ach.toFixed(0)}%</text>`;
+          } else {
+            const topY = Math.min(y, yOf(r.aopTD)) - 7;
+            svg += `<text x="${cx}" y="${Math.max(12, topY)}" text-anchor="middle" fill="${col}" font-size="10" font-weight="700">${r.ach.toFixed(0)}%</text>`;
+          }
         }
         // AOP-to-date dot
         svg += `<circle cx="${cx}" cy="${yOf(r.aopTD)}" r="3.5" fill="#0f172a" stroke="#fff" stroke-width="1.2"/>`;
